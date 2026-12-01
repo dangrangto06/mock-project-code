@@ -43,6 +43,13 @@ public class Discussion {
     @Column(columnDefinition = "TEXT", nullable = false)
     private String content;
 
+    @Column(name = "code_language", length = 40)
+    private String codeLanguage;
+
+    @Lob
+    @Column(name = "code_snippet", columnDefinition = "TEXT")
+    private String codeSnippet;
+
     @Column(nullable = false)
     @Builder.Default
     private int upvotes = 0;

@@ -366,38 +366,65 @@ window.CodeForgeApp = (function () {
       }
     }
 
-    // 4. Learning Paths (Dynamic Cards & Empty State)
+    // 4. Difficulty Progress Breakdown
+    renderDifficultyBreakdown(overview.difficultyBreakdown);
+
+    // 5. Learning Paths (Dynamic Cards & Empty State)
     if (overview.learningPaths && Array.isArray(overview.learningPaths)) {
       renderDashboardLearningPaths(overview.learningPaths);
     }
 
-    // 5. Recent Activity List
+    // 6. Recent Activity List
     if (overview.recentActivity) {
       renderRecentActivity(overview.recentActivity);
     }
+  }
+
+  function renderDifficultyBreakdown(breakdown) {
+    const data = breakdown || computeLocalDifficultyBreakdown();
+    if (!data) return;
+
+    const tiers = [
+      { key: 'easy', solved: data.easySolved || 0, total: data.easyTotal || 0 },
+      { key: 'medium', solved: data.mediumSolved || 0, total: data.mediumTotal || 0 },
+      { key: 'hard', solved: data.hardSolved || 0, total: data.hardTotal || 0 }
+    ];
+
+    let totalSolved = 0;
+    let totalAll = 0;
+    tiers.forEach(t => {
+      totalSolved += t.solved;
+      totalAll += t.total;
+      const pct = t.total > 0 ? Math.min(100, Math.round((t.solved * 100) / t.total)) : 0;
+      setText(`diff-prog-${t.key}-text`, `${t.solved}/${t.total}`);
+      const bar = document.getElementById(`diff-prog-${t.key}-bar`);
+      if (bar) bar.style.width = `${pct}%`;
+    });
+
+    setText('dashboard-total-solved-badge', `${totalSolved} / ${totalAll} Solved`);
+  }
+
+  function computeLocalDifficultyBreakdown() {
+    const approved = (window.CodeForgeData && Array.isArray(CodeForgeData.problems))
+      ? CodeForgeData.problems.filter(p => !p.moderationStatus || p.moderationStatus === 'APPROVED')
+      : [];
+    const out = { easySolved: 0, easyTotal: 0, mediumSolved: 0, mediumTotal: 0, hardSolved: 0, hardTotal: 0 };
+    approved.forEach(p => {
+      const diff = (p.difficulty || '').toLowerCase();
+      const solved = p.status === 'solved';
+      if (diff === 'easy') { out.easyTotal++; if (solved) out.easySolved++; }
+      else if (diff === 'medium') { out.mediumTotal++; if (solved) out.mediumSolved++; }
+      else if (diff === 'hard') { out.hardTotal++; if (solved) out.hardSolved++; }
+    });
+    return out;
   }
 
   function renderDashboardLearningPaths(paths) {
     const container = document.getElementById('dashboard-learning-paths');
     if (!container) return;
 
-    const hasAnyProgress = paths.some(p => p.completed && p.completed > 0);
-
-    if (!hasAnyProgress) {
-      container.innerHTML = `
-        <div class="col-span-1 md:col-span-3 bg-white p-8 rounded-xl border border-[#e5eae7] shadow-sm text-center flex flex-col items-center justify-center gap-3">
-          <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center font-mono text-xl border border-emerald-200">
-            🎯
-          </div>
-          <div>
-            <h4 class="text-sm font-bold text-gray-900">You haven't started any learning path yet.</h4>
-            <p class="text-xs text-gray-500 mt-1">Structured learning paths guide you from fundamentals to advanced algorithmic techniques step-by-step.</p>
-          </div>
-          <button type="button" onclick="CodeForgeApp.navigate('learning-paths')" class="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-medium text-xs sm:text-sm transition shadow-sm">
-            <span>Explore Learning paths &rarr;</span>
-          </button>
-        </div>
-      `;
+    if (!paths || paths.length === 0) {
+      container.innerHTML = '';
       return;
     }
 
@@ -406,6 +433,9 @@ window.CodeForgeApp = (function () {
       const total = lp.total || 0;
       const pct = lp.pct || 0;
       const icon = lp.icon || '🧩';
+      const nextHint = lp.nextProblemTitle
+        ? `<div class="mt-2 text-[11px] text-emerald-700 font-medium truncate">Next: ${escapeHtml(lp.nextProblemTitle)}</div>`
+        : '';
 
       return `
         <div class="bg-white p-4 rounded-xl border border-[#e5eae7] shadow-sm hover:border-emerald-300 transition cursor-pointer group" onclick="CodeForgeApp.openLearningPath('${escapeHtml(lp.id)}')">
@@ -418,6 +448,7 @@ window.CodeForgeApp = (function () {
           <div class="mt-3">
             <h4 class="text-sm font-semibold text-gray-900 group-hover:text-emerald-800 transition">${escapeHtml(lp.title)}</h4>
             <p class="text-xs text-gray-500">${escapeHtml(lp.subtitle || 'Build your foundations')}</p>
+            ${nextHint}
           </div>
           <div class="mt-4 pt-3 border-t border-gray-100">
             <div class="w-full h-1.5 rounded-full bg-gray-100 overflow-hidden mb-1.5">
@@ -1137,6 +1168,7 @@ window.CodeForgeApp = (function () {
   }
 
   let activeLearningTrack = 'arrays';
+  let activeLearningFilter = 'all'; // 'all' | 'unsolved' | 'solved'
 
   const LEARNING_TRACKS = [
     {
@@ -1240,12 +1272,46 @@ window.CodeForgeApp = (function () {
     if (subEl) subEl.textContent = selectedTrack.subtitle;
     if (badgeEl) badgeEl.textContent = `${solvedCount} / ${trackProbs.length} Solved`;
 
-    if (trackProbs.length === 0) {
-      tbodyEl.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-gray-400">No challenges in this track yet.</td></tr>`;
+    // Wire Continue Path CTA to first unsolved problem (or first problem)
+    const continueBtn = document.getElementById('btn-continue-learning-path');
+    if (continueBtn) {
+      const nextProb = trackProbs.find(p => p.status !== 'solved') || trackProbs[0];
+      if (nextProb) {
+        continueBtn.disabled = false;
+        continueBtn.innerHTML = `<span>${solvedCount > 0 && solvedCount < trackProbs.length ? 'Continue' : 'Start'}: #${nextProb.id} &rarr;</span>`;
+        continueBtn.onclick = () => openProblem(nextProb.id);
+      } else {
+        continueBtn.disabled = true;
+      }
+    }
+
+    // Bind & highlight track filter pills
+    document.querySelectorAll('.lp-filter-btn').forEach(btn => {
+      const f = btn.getAttribute('data-lp-filter');
+      if (f === activeLearningFilter) {
+        btn.className = 'lp-filter-btn px-2.5 py-1 rounded-md font-semibold bg-emerald-50 text-emerald-800';
+      } else {
+        btn.className = 'lp-filter-btn px-2.5 py-1 rounded-md font-medium text-gray-600 hover:bg-gray-50';
+      }
+      btn.onclick = () => {
+        activeLearningFilter = f;
+        renderLearningPathsPage(activeLearningTrack);
+      };
+    });
+
+    const visibleProbs = trackProbs.filter(p => {
+      if (activeLearningFilter === 'solved') return p.status === 'solved';
+      if (activeLearningFilter === 'unsolved') return p.status !== 'solved';
+      return true;
+    });
+
+    if (visibleProbs.length === 0) {
+      tbodyEl.innerHTML = `<tr><td colspan="7" class="py-10 text-center text-gray-400">No challenges match this filter in this track.</td></tr>`;
       return;
     }
 
-    tbodyEl.innerHTML = trackProbs.map(p => {
+    tbodyEl.innerHTML = visibleProbs.map((p, idx) => {
+      const stepNum = trackProbs.indexOf(p) + 1;
       let statusIcon = `<span class="inline-block w-4 h-4 rounded-full border border-gray-300" title="Not started"></span>`;
       if (p.status === 'solved') {
         statusIcon = `<span class="inline-flex items-center justify-center w-5 h-5 text-emerald-600 bg-emerald-50 rounded-full border border-emerald-200" title="Solved"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg></span>`;
@@ -1258,13 +1324,14 @@ window.CodeForgeApp = (function () {
 
       return `
         <tr class="hover:bg-gray-50/75 transition cursor-pointer" onclick="CodeForgeApp.openProblem(${p.id})">
+          <td class="py-3.5 px-4 text-center font-mono text-[11px] text-gray-400 font-semibold">${stepNum}</td>
           <td class="py-3.5 px-4 text-center">${statusIcon}</td>
           <td class="py-3.5 px-4 font-semibold text-gray-900">${escapeHtml(p.id + '. ' + p.title)}</td>
           <td class="py-3.5 px-4"><span class="inline-block px-2 py-0.5 rounded text-xs font-medium ${diffBadge}">${escapeHtml(p.difficulty)}</span></td>
           <td class="py-3.5 px-4"><div class="flex flex-wrap gap-1.5">${topicsHtml}</div></td>
           <td class="py-3.5 px-4 font-mono text-gray-600">${escapeHtml(p.acceptance || '—')}</td>
           <td class="py-3.5 px-4 text-right">
-            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-xs hover:bg-emerald-100 transition">Solve &rarr;</span>
+            <span class="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold text-xs hover:bg-emerald-100 transition">${p.status === 'solved' ? 'Review' : 'Solve'} &rarr;</span>
           </td>
         </tr>
       `;

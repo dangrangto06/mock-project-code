@@ -44,6 +44,11 @@ public class OverviewResponse {
     private List<RecentActivityItem> recentActivity;
 
     /**
+     * Breakdown of learner's solved exercises across difficulty tiers.
+     */
+    private DifficultyBreakdown difficultyBreakdown;
+
+    /**
      * User profile summary and performance telemetry metrics.
      */
     @Getter
@@ -198,6 +203,40 @@ public class OverviewResponse {
 
         /** Percentage of the curriculum completed. */
         private Integer pct;
+
+        /** ID of the next unsolved exercise in this track. */
+        private Long nextProblemId;
+
+        /** Title of the next unsolved exercise in this track. */
+        private String nextProblemTitle;
+
+        public LearningPath(String id, String title, String subtitle, String icon,
+                            Integer completed, Integer total, Integer pct) {
+            this.id = id;
+            this.title = title;
+            this.subtitle = subtitle;
+            this.icon = icon;
+            this.completed = completed;
+            this.total = total;
+            this.pct = pct;
+        }
+    }
+
+    /**
+     * Breakdown of solved exercises by difficulty tier.
+     */
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
+    public static class DifficultyBreakdown {
+        private Integer easySolved;
+        private Integer easyTotal;
+        private Integer mediumSolved;
+        private Integer mediumTotal;
+        private Integer hardSolved;
+        private Integer hardTotal;
     }
 
     /**

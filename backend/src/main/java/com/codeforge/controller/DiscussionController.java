@@ -81,6 +81,30 @@ public class DiscussionController {
     }
 
     /**
+     * Authenticated endpoint to toggle an upvote on an individual reply/answer.
+     */
+    @PostMapping("/{discussionId}/replies/{replyId}/upvote")
+    public ResponseEntity<Map<String, Object>> toggleReplyUpvote(
+            @PathVariable Long discussionId,
+            @PathVariable Long replyId,
+            Authentication authentication) {
+        String username = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(discussionService.toggleReplyUpvote(discussionId, replyId, username));
+    }
+
+    /**
+     * Authenticated endpoint for the discussion author to accept or unaccept an answer reply.
+     */
+    @PostMapping("/{discussionId}/replies/{replyId}/accept")
+    public ResponseEntity<Map<String, Object>> acceptReply(
+            @PathVariable Long discussionId,
+            @PathVariable Long replyId,
+            Authentication authentication) {
+        String username = authentication != null ? authentication.getName() : null;
+        return ResponseEntity.ok(discussionService.acceptReply(discussionId, replyId, username));
+    }
+
+    /**
      * Authenticated endpoint to report a discussion or reply.
      */
     @PostMapping("/reports")

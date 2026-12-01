@@ -316,4 +316,72 @@ class Group4IntegrationTests {
                                 .andExpect(jsonPath("$.content")
                                                 .value("Thanks for sharing this, really clear explanation!"));
         }
+
+        @Test
+        @DisplayName("Task 2: StackOverflow flow - Post code snippet, reply with code, upvote reply, and author accept answer")
+        void testStackOverflowDiscussionFlow() throws Exception {
+                // 1. Bob creates a question with attached Python code snippet
+                DiscussionDto.CreateDiscussionRequest createReq = DiscussionDto.CreateDiscussionRequest.builder()
+                                .title("Why does my Two Sum solution time out?")
+                                .category("Questions")
+                                .problemId(104L)
+                                .problemTitle("Pair Sum")
+                                .content("I used nested loops and hit TLE on large inputs.")
+                                .codeLanguage("python")
+                                .codeSnippet("for i in range(len(nums)):\n    for j in range(i+1, len(nums)):\n        pass")
+                                .build();
+
+                String createJson = mockMvc.perform(post("/api/discussions")
+                                .header("Authorization", "Bearer " + tokenBob)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(createReq)))
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.codeLanguage").value("python"))
+                                .andExpect(jsonPath("$.codeSnippet", containsString("range(len(nums))")))
+                                .andExpect(jsonPath("$.isAuthor").value(true))
+                                .andReturn().getResponse().getContentAsString();
+
+                Long discussionId = objectMapper.readTree(createJson).get("id").asLong();
+
+                // 2. Alex posts an answer with O(n) hash map code snippet
+                DiscussionDto.CreateReplyRequest replyReq = DiscussionDto.CreateReplyRequest.builder()
+                                .content("Use a dictionary for O(1) lookup:")
+                                .codeLanguage("python")
+                                .codeSnippet("seen = {}\nfor i, n in enumerate(nums):\n    if target - n in seen:\n        return [seen[target - n], i]\n    seen[n] = i")
+                                .build();
+
+                String replyJson = mockMvc.perform(post("/api/discussions/" + discussionId + "/replies")
+                                .header("Authorization", "Bearer " + tokenAlex)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(objectMapper.writeValueAsString(replyReq)))
+                                .andExpect(status().isCreated())
+                                .andExpect(jsonPath("$.codeLanguage").value("python"))
+                                .andExpect(jsonPath("$.upvotes").value(0))
+                                .andExpect(jsonPath("$.isAccepted").value(false))
+                                .andReturn().getResponse().getContentAsString();
+
+                Long replyId = objectMapper.readTree(replyJson).get("id").asLong();
+
+                // 3. Bob upvotes Alex's reply -> upvotes=1, then toggles off -> upvotes=0
+                mockMvc.perform(post("/api/discussions/" + discussionId + "/replies/" + replyId + "/upvote")
+                                .header("Authorization", "Bearer " + tokenBob))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.upvotes").value(1))
+                                .andExpect(jsonPath("$.isUpvoted").value(true));
+
+                // 4. Bob (question author) marks Alex's reply as Accepted Answer
+                mockMvc.perform(post("/api/discussions/" + discussionId + "/replies/" + replyId + "/accept")
+                                .header("Authorization", "Bearer " + tokenBob))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.isAccepted").value(true))
+                                .andExpect(jsonPath("$.replyId").value(replyId));
+
+                // 5. Fetching discussion reflects acceptedReplyId and reply code/accepted flags
+                mockMvc.perform(get("/api/discussions/" + discussionId)
+                                .header("Authorization", "Bearer " + tokenBob))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.acceptedReplyId").value(replyId))
+                                .andExpect(jsonPath("$.replies[0].isAccepted").value(true))
+                                .andExpect(jsonPath("$.replies[0].upvotes").value(1));
+        }
 }

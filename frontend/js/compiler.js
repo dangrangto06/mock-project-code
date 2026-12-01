@@ -755,10 +755,58 @@ fn main() {
     renderEditor();
   }
 
+  function resolveLanguageIdFromKey(langKey) {
+    const normalized = String(langKey || '').trim().toLowerCase();
+    const aliasMap = {
+      python: 100, py: 100, python3: 100,
+      cpp: 105, 'c++': 105, cc: 105, cxx: 105,
+      java: 91,
+      javascript: 97, js: 97, node: 97, nodejs: 97,
+      c: 103,
+      typescript: 101, ts: 101,
+      go: 107, golang: 107,
+      rust: 108, rs: 108,
+      kotlin: 78, kt: 78,
+      php: 98,
+      ruby: 72, rb: 72,
+      bash: 46, sh: 46, shell: 46
+    };
+    if (aliasMap[normalized]) return aliasMap[normalized];
+    const matched = allLanguages.find(l => (l.key || '').toLowerCase() === normalized);
+    return matched ? matched.id : 100;
+  }
+
+  function openWithCode(code, langKey) {
+    const targetLangId = resolveLanguageIdFromKey(langKey);
+    saveCodeForLanguage(targetLangId, code || '');
+    currentLanguageId = targetLangId;
+
+    if (window.CodeForgeApp && typeof CodeForgeApp.navigate === 'function') {
+      CodeForgeApp.navigate('compiler');
+    }
+
+    const selectEl = document.getElementById('compiler-language-select');
+    if (selectEl) {
+      selectEl.value = String(targetLangId);
+    }
+    selectLanguage(targetLangId);
+
+    const textarea = document.getElementById('compiler-code-input');
+    if (textarea && typeof code === 'string') {
+      textarea.value = code;
+      saveCodeForLanguage(targetLangId, code);
+    }
+    renderEditor();
+    if (window.CodeForgeApp) {
+      CodeForgeApp.showToast('Code loaded into Judge0 Compiler!', 'success');
+    }
+  }
+
   return {
     init,
     compileAndRun,
     selectLanguage,
-    resetToSample
+    resetToSample,
+    openWithCode
   };
 })();
