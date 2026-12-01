@@ -4,11 +4,13 @@ import com.codeforge.dto.DiscussionDto;
 import com.codeforge.entity.CommunityReport;
 import com.codeforge.entity.Discussion;
 import com.codeforge.entity.DiscussionReply;
+import com.codeforge.entity.DiscussionReplyUpvote;
 import com.codeforge.entity.DiscussionUpvote;
 import com.codeforge.entity.User;
 import com.codeforge.exception.ApiException;
 import com.codeforge.repository.CommunityReportRepository;
 import com.codeforge.repository.DiscussionReplyRepository;
+import com.codeforge.repository.DiscussionReplyUpvoteRepository;
 import com.codeforge.repository.DiscussionRepository;
 import com.codeforge.repository.DiscussionUpvoteRepository;
 import com.codeforge.repository.UserRepository;
@@ -33,6 +35,7 @@ public class DiscussionService {
     private final DiscussionRepository discussionRepository;
     private final DiscussionReplyRepository discussionReplyRepository;
     private final DiscussionUpvoteRepository discussionUpvoteRepository;
+    private final DiscussionReplyUpvoteRepository discussionReplyUpvoteRepository;
     private final CommunityReportRepository communityReportRepository;
     private final UserRepository userRepository;
 
@@ -111,6 +114,8 @@ public class DiscussionService {
                 .problemId(request.getProblemId())
                 .problemTitle(request.getProblemTitle())
                 .content(request.getContent())
+                .codeLanguage(normalizeOptionalText(request.getCodeLanguage()))
+                .codeSnippet(normalizeOptionalCode(request.getCodeSnippet()))
                 .upvotes(1)
                 .moderationStatus(modStatus)
                 .createdAt(LocalDateTime.now())
@@ -174,11 +179,88 @@ public class DiscussionService {
                 .discussion(discussion)
                 .author(author)
                 .content(request.getContent())
+                .codeLanguage(normalizeOptionalText(request.getCodeLanguage()))
+                .codeSnippet(normalizeOptionalCode(request.getCodeSnippet()))
+                .upvotes(0)
+                .accepted(false)
                 .createdAt(LocalDateTime.now())
                 .build();
 
         reply = discussionReplyRepository.save(reply);
-        return toReplyDto(reply);
+        if (discussion.getReplies() != null && !discussion.getReplies().contains(reply)) {
+            discussion.getReplies().add(reply);
+        }
+        return toReplyDto(reply, author);
+    }
+
+    /**
+     * Toggles an upvote on an individual reply/answer.
+     */
+    @Transactional
+    public Map<String, Object> toggleReplyUpvote(Long discussionId, Long replyId, String username) {
+        User user = resolveUser(username);
+        DiscussionReply reply = discussionReplyRepository.findById(replyId)
+                .orElseThrow(() -> ApiException.notFound("Reply not found: " + replyId));
+        if (reply.getDiscussion() == null || !discussionId.equals(reply.getDiscussion().getId())) {
+            throw ApiException.badRequest("Reply does not belong to discussion: " + discussionId);
+        }
+
+        Optional<DiscussionReplyUpvote> existing =
+                discussionReplyUpvoteRepository.findByReplyIdAndUserId(replyId, user.getId());
+
+        boolean isUpvoted;
+        if (existing.isPresent()) {
+            discussionReplyUpvoteRepository.delete(existing.get());
+            reply.setUpvotes(Math.max(0, reply.getUpvotes() - 1));
+            isUpvoted = false;
+        } else {
+            DiscussionReplyUpvote upvote = DiscussionReplyUpvote.builder()
+                    .reply(reply)
+                    .user(user)
+                    .createdAt(LocalDateTime.now())
+                    .build();
+            discussionReplyUpvoteRepository.save(upvote);
+            reply.setUpvotes(reply.getUpvotes() + 1);
+            isUpvoted = true;
+        }
+
+        discussionReplyRepository.save(reply);
+        return Map.of("replyId", reply.getId(), "upvotes", reply.getUpvotes(), "isUpvoted", isUpvoted);
+    }
+
+    /**
+     * Marks or unmarks a reply as the accepted answer (discussion author or Admin only).
+     */
+    @Transactional
+    public Map<String, Object> acceptReply(Long discussionId, Long replyId, String username) {
+        User user = resolveUser(username);
+        Discussion discussion = discussionRepository.findById(discussionId)
+                .orElseThrow(() -> ApiException.notFound("Discussion not found: " + discussionId));
+
+        boolean isAuthor = discussion.getAuthor() != null && discussion.getAuthor().getId().equals(user.getId());
+        boolean isAdmin = user.getRole() != null && "ADMIN".equalsIgnoreCase(user.getRole());
+        if (!isAuthor && !isAdmin) {
+            throw ApiException.forbidden("Only the discussion author can mark an accepted answer.");
+        }
+
+        DiscussionReply targetReply = discussionReplyRepository.findById(replyId)
+                .orElseThrow(() -> ApiException.notFound("Reply not found: " + replyId));
+        if (targetReply.getDiscussion() == null || !discussionId.equals(targetReply.getDiscussion().getId())) {
+            throw ApiException.badRequest("Reply does not belong to discussion: " + discussionId);
+        }
+
+        boolean newState = !targetReply.isAccepted();
+        List<DiscussionReply> allReplies = discussionReplyRepository.findByDiscussionIdOrderByCreatedAtAsc(discussionId);
+        for (DiscussionReply r : allReplies) {
+            r.setAccepted(newState && r.getId().equals(replyId));
+            discussionReplyRepository.save(r);
+        }
+
+        return Map.of(
+                "discussionId", discussionId,
+                "replyId", replyId,
+                "isAccepted", newState
+        );
     }
 
     /**
@@ -216,17 +298,35 @@ public class DiscussionService {
         return Map.of("success", true, "message", "Report submitted successfully. Thank you for helping keep the community clean.");
     }
 
+    private String normalizeOptionalText(String val) {
+        return (val != null && !val.isBlank()) ? val.trim() : null;
+    }
+
+    private String normalizeOptionalCode(String val) {
+        return (val != null && !val.isBlank()) ? val : null;
+    }
+
     private DiscussionDto.Response toDto(Discussion d, User currentUser) {
         boolean isUpvoted = false;
+        boolean isAuthor = false;
         if (currentUser != null) {
             isUpvoted = discussionUpvoteRepository.existsByDiscussionIdAndUserId(d.getId(), currentUser.getId());
+            isAuthor = d.getAuthor() != null && d.getAuthor().getId().equals(currentUser.getId());
         }
 
-        List<DiscussionReply> replies = d.getReplies();
+        List<DiscussionReply> replies = d.getId() != null
+                ? discussionReplyRepository.findByDiscussionIdOrderByCreatedAtAsc(d.getId())
+                : d.getReplies();
         List<DiscussionDto.ReplyResponse> replyDtos = (replies != null ? replies : List.<DiscussionReply>of())
                 .stream()
-                .map(this::toReplyDto)
+                .map(r -> toReplyDto(r, currentUser))
                 .collect(Collectors.toList());
+
+        Long acceptedReplyId = replyDtos.stream()
+                .filter(r -> Boolean.TRUE.equals(r.getIsAccepted()))
+                .map(DiscussionDto.ReplyResponse::getId)
+                .findFirst()
+                .orElse(null);
 
         String authorName = d.getAuthor() != null ? d.getAuthor().getFullName() : "Anonymous";
         String authorRole = d.getAuthor() != null ? d.getAuthor().getRole() : "Learner";
@@ -241,8 +341,12 @@ public class DiscussionService {
                 .problemId(d.getProblemId())
                 .problemTitle(d.getProblemTitle())
                 .content(d.getContent())
+                .codeLanguage(d.getCodeLanguage())
+                .codeSnippet(d.getCodeSnippet())
                 .upvotes(d.getUpvotes())
                 .isUpvoted(isUpvoted)
+                .isAuthor(isAuthor)
+                .acceptedReplyId(acceptedReplyId)
                 .repliesCount(replyDtos.size())
                 .createdAt(DiscussionDto.formatDate(d.getCreatedAt()))
                 .moderationStatus(d.getModerationStatus() != null ? d.getModerationStatus() : "APPROVED")
@@ -251,9 +355,11 @@ public class DiscussionService {
                 .build();
     }
 
-    private DiscussionDto.ReplyResponse toReplyDto(DiscussionReply r) {
+    private DiscussionDto.ReplyResponse toReplyDto(DiscussionReply r, User currentUser) {
         String authorName = r.getAuthor() != null ? r.getAuthor().getFullName() : "Anonymous";
         String authorRole = r.getAuthor() != null ? r.getAuthor().getRole() : "Learner";
+        boolean isUpvoted = currentUser != null && r.getId() != null
+                && discussionReplyUpvoteRepository.existsByReplyIdAndUserId(r.getId(), currentUser.getId());
 
         return DiscussionDto.ReplyResponse.builder()
                 .id(r.getId())
@@ -261,6 +367,11 @@ public class DiscussionService {
                 .authorInitials(DiscussionDto.getInitials(authorName))
                 .authorRole(authorRole)
                 .content(r.getContent())
+                .codeLanguage(r.getCodeLanguage())
+                .codeSnippet(r.getCodeSnippet())
+                .upvotes(r.getUpvotes())
+                .isUpvoted(isUpvoted)
+                .isAccepted(r.isAccepted())
                 .createdAt(DiscussionDto.formatDate(r.getCreatedAt()))
                 .build();
     }

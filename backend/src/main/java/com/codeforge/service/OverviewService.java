@@ -266,32 +266,16 @@ public class OverviewService {
         List<String> track2Keywords = List.of("strings", "sorting", "two pointers");
         List<String> track3Keywords = List.of("stacks", "heap", "trees");
 
-        List<Exercise> track1Exercises = approvedExercises.stream().filter(e -> matchesTrack(e, track1Keywords))
-                .toList();
-        List<Exercise> track2Exercises = approvedExercises.stream().filter(e -> matchesTrack(e, track2Keywords))
-                .toList();
-        List<Exercise> track3Exercises = approvedExercises.stream().filter(e -> matchesTrack(e, track3Keywords))
-                .toList();
-
-        int track1Total = track1Exercises.size();
-        int track1Completed = (int) track1Exercises.stream().filter(e -> solvedIds.contains(e.getId())).count();
-        int track1Pct = track1Total > 0 ? (int) Math.round((track1Completed * 100.0) / track1Total) : 0;
-
-        int track2Total = track2Exercises.size();
-        int track2Completed = (int) track2Exercises.stream().filter(e -> solvedIds.contains(e.getId())).count();
-        int track2Pct = track2Total > 0 ? (int) Math.round((track2Completed * 100.0) / track2Total) : 0;
-
-        int track3Total = track3Exercises.size();
-        int track3Completed = (int) track3Exercises.stream().filter(e -> solvedIds.contains(e.getId())).count();
-        int track3Pct = track3Total > 0 ? (int) Math.round((track3Completed * 100.0) / track3Total) : 0;
-
         List<OverviewResponse.LearningPath> learningPaths = List.of(
-                new OverviewResponse.LearningPath("arrays", "Arrays & Hashing", "Foundation", "🧩", track1Completed,
-                        track1Total, track1Pct),
-                new OverviewResponse.LearningPath("strings", "Two Pointers & Strings", "Essentials", "↔",
-                        track2Completed, track2Total, track2Pct),
-                new OverviewResponse.LearningPath("stacks", "Trees, Stacks & Heaps", "Problem Solving", "🌲",
-                        track3Completed, track3Total, track3Pct));
+                buildLearningPath("arrays", "Arrays & Hashing", "Foundation", "🧩",
+                        approvedExercises, track1Keywords, solvedIds),
+                buildLearningPath("strings", "Two Pointers & Strings", "Essentials", "↔",
+                        approvedExercises, track2Keywords, solvedIds),
+                buildLearningPath("stacks", "Trees, Stacks & Heaps", "Problem Solving", "🌲",
+                        approvedExercises, track3Keywords, solvedIds));
+
+        // ── Difficulty breakdown ──────────────────────────────────────────────
+        OverviewResponse.DifficultyBreakdown difficultyBreakdown = buildDifficultyBreakdown(approvedExercises, solvedIds);
 
         // ── Recent activity ───────────────────────────────────────────────────
         List<OverviewResponse.RecentActivityItem> recentActivity = List.of();
@@ -318,6 +302,7 @@ public class OverviewService {
                 .weeklyGoal(weeklyGoal)
                 .learningPaths(learningPaths)
                 .recentActivity(recentActivity)
+                .difficultyBreakdown(difficultyBreakdown)
                 .build();
     }
 
@@ -339,6 +324,65 @@ public class OverviewService {
         if (parts.length == 1)
             return parts[0].substring(0, 1).toUpperCase();
         return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1)).toUpperCase();
+    }
+
+    private OverviewResponse.LearningPath buildLearningPath(
+            String id, String title, String subtitle, String icon,
+            List<Exercise> approvedExercises, List<String> keywords, Set<Long> solvedIds) {
+        List<Exercise> trackExercises = approvedExercises.stream()
+                .filter(e -> matchesTrack(e, keywords))
+                .toList();
+        int total = trackExercises.size();
+        int completed = (int) trackExercises.stream().filter(e -> solvedIds.contains(e.getId())).count();
+        int pct = total > 0 ? (int) Math.round((completed * 100.0) / total) : 0;
+
+        Exercise nextInTrack = trackExercises.stream()
+                .filter(e -> !solvedIds.contains(e.getId()))
+                .findFirst()
+                .orElse(trackExercises.isEmpty() ? null : trackExercises.get(0));
+
+        return OverviewResponse.LearningPath.builder()
+                .id(id)
+                .title(title)
+                .subtitle(subtitle)
+                .icon(icon)
+                .completed(completed)
+                .total(total)
+                .pct(pct)
+                .nextProblemId(nextInTrack != null ? nextInTrack.getId() : null)
+                .nextProblemTitle(nextInTrack != null ? nextInTrack.getTitle() : null)
+                .build();
+    }
+
+    private OverviewResponse.DifficultyBreakdown buildDifficultyBreakdown(
+            List<Exercise> approvedExercises, Set<Long> solvedIds) {
+        int easyTotal = 0, easySolved = 0;
+        int mediumTotal = 0, mediumSolved = 0;
+        int hardTotal = 0, hardSolved = 0;
+
+        for (Exercise e : approvedExercises) {
+            String diff = e.getDifficulty() != null ? e.getDifficulty().trim().toLowerCase() : "";
+            boolean solved = solvedIds.contains(e.getId());
+            if ("easy".equals(diff)) {
+                easyTotal++;
+                if (solved) easySolved++;
+            } else if ("medium".equals(diff)) {
+                mediumTotal++;
+                if (solved) mediumSolved++;
+            } else if ("hard".equals(diff)) {
+                hardTotal++;
+                if (solved) hardSolved++;
+            }
+        }
+
+        return OverviewResponse.DifficultyBreakdown.builder()
+                .easySolved(easySolved)
+                .easyTotal(easyTotal)
+                .mediumSolved(mediumSolved)
+                .mediumTotal(mediumTotal)
+                .hardSolved(hardSolved)
+                .hardTotal(hardTotal)
+                .build();
     }
 
     /**

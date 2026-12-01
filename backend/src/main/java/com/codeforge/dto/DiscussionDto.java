@@ -32,8 +32,12 @@ public class DiscussionDto {
         private Long problemId;
         private String problemTitle;
         private String content;
+        private String codeLanguage;
+        private String codeSnippet;
         private int upvotes;
         private Boolean isUpvoted;
+        private Boolean isAuthor;
+        private Long acceptedReplyId;
         private int repliesCount;
         private String createdAt;
         private String moderationStatus;
@@ -56,6 +60,11 @@ public class DiscussionDto {
         private String authorInitials;
         private String authorRole;
         private String content;
+        private String codeLanguage;
+        private String codeSnippet;
+        private int upvotes;
+        private Boolean isUpvoted;
+        private Boolean isAccepted;
         private String createdAt;
     }
 
@@ -80,6 +89,10 @@ public class DiscussionDto {
 
         @NotBlank(message = "Content is required")
         private String content;
+
+        private String codeLanguage;
+
+        private String codeSnippet;
     }
 
     /**
@@ -111,6 +124,10 @@ public class DiscussionDto {
     public static class CreateReplyRequest {
         @NotBlank(message = "Content is required")
         private String content;
+
+        private String codeLanguage;
+
+        private String codeSnippet;
     }
 
     public static String getInitials(String fullName) {

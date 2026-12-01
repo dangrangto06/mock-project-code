@@ -446,20 +446,59 @@ window.CodeForgeAPI = (function () {
     return null;
   }
 
-  async function addDiscussionReply(id, content) {
+  async function addDiscussionReply(id, payloadOrContent) {
+    const body = typeof payloadOrContent === 'string'
+      ? { content: payloadOrContent }
+      : (payloadOrContent || {});
     await checkBackend();
     if (isBackendOnline && isAuthenticated()) {
       try {
         const res = await fetch(`${API_BASE}/discussions/${id}/replies`, {
           method: 'POST',
           headers: getAuthHeaders(),
-          body: JSON.stringify({ content })
+          body: JSON.stringify(body)
         });
         if (res.ok) {
           return await res.json();
         }
       } catch (e) {
         console.warn("Add discussion reply API error, falling back to local.", e);
+      }
+    }
+    return null;
+  }
+
+  async function toggleReplyUpvote(discussionId, replyId) {
+    await checkBackend();
+    if (isBackendOnline && isAuthenticated()) {
+      try {
+        const res = await fetch(`${API_BASE}/discussions/${discussionId}/replies/${replyId}/upvote`, {
+          method: 'POST',
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          return await res.json();
+        }
+      } catch (e) {
+        console.warn("Toggle reply upvote API error, falling back to local.", e);
+      }
+    }
+    return null;
+  }
+
+  async function acceptDiscussionReply(discussionId, replyId) {
+    await checkBackend();
+    if (isBackendOnline && isAuthenticated()) {
+      try {
+        const res = await fetch(`${API_BASE}/discussions/${discussionId}/replies/${replyId}/accept`, {
+          method: 'POST',
+          headers: getAuthHeaders()
+        });
+        if (res.ok) {
+          return await res.json();
+        }
+      } catch (e) {
+        console.warn("Accept discussion reply API error, falling back to local.", e);
       }
     }
     return null;
@@ -1029,6 +1068,8 @@ window.CodeForgeAPI = (function () {
     createDiscussion,
     toggleDiscussionUpvote,
     addDiscussionReply,
+    toggleReplyUpvote,
+    acceptDiscussionReply,
     reportContent,
     getAdminStats,
     getModerationQueue,

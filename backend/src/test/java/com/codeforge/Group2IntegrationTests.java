@@ -309,6 +309,14 @@ class Group2IntegrationTests {
             assertEquals(0, lp.getCompleted(), "New user should have 0 completed in " + lp.getTitle());
             assertEquals(0, lp.getPct(), "New user should have 0% progress in " + lp.getTitle());
             assertTrue(lp.getTotal() > 0, "Curated track should have exercises: " + lp.getTitle());
+            assertNotNull(lp.getNextProblemId(), "Curated track should expose nextProblemId");
         }
+
+        // Difficulty breakdown should reflect real exercise totals with 0 solved
+        assertNotNull(overview.getDifficultyBreakdown());
+        assertEquals(0, overview.getDifficultyBreakdown().getEasySolved());
+        assertTrue(overview.getDifficultyBreakdown().getEasyTotal() > 0);
+        assertEquals(0, overview.getDifficultyBreakdown().getMediumSolved());
+        assertEquals(0, overview.getDifficultyBreakdown().getHardSolved());
     }
 }
