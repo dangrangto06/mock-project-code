@@ -331,6 +331,7 @@ body.dark-theme #ide-bottom-console {
 }
 
 body.dark-theme .bg-gray-50,
+body.dark-theme .bg-gray-50\/80,
 body.dark-theme .bg-gray-50\/75,
 body.dark-theme .bg-gray-50\/60,
 body.dark-theme .bg-gray-100,
@@ -340,6 +341,11 @@ body.dark-theme .bg-\[\#fbfdfc\],
 body.dark-theme .bg-\[\#f1f5f9\] {
   background-color: #303030 !important;
   color: #eff1f6;
+}
+
+body.dark-theme #disc-replies-list > div:not(.bg-emerald-50):not(.bg-emerald-50\/40) {
+  background-color: #1e1e1e !important;
+  color: #eff1f6 !important;
 }
 
 body.dark-theme #page-ide .bg-\[\#0b1411\],
@@ -375,6 +381,7 @@ body.dark-theme .border-\[\#e2eae5\],
 body.dark-theme .border-\[\#15231c\],
 body.dark-theme .border-gray-100,
 body.dark-theme .border-gray-200,
+body.dark-theme .border-gray-200\/70,
 body.dark-theme .border-gray-300,
 body.dark-theme .divide-y> :not([hidden])~ :not([hidden]),
 body.dark-theme .divide-gray-100> :not([hidden])~ :not([hidden]) {
@@ -498,10 +505,13 @@ body.dark-theme .hover\:bg-emerald-700:hover {
 }
 
 body.dark-theme .bg-emerald-50,
+body.dark-theme .bg-emerald-50\/40,
+body.dark-theme .bg-emerald-100,
 body.dark-theme .bg-\[\#f0fdf4\] {
   background-color: rgba(44, 187, 93, 0.14) !important;
 }
 
+body.dark-theme .border-emerald-300,
 body.dark-theme .border-emerald-200,
 body.dark-theme .border-emerald-100,
 body.dark-theme .border-\[\#dcfce7\] {

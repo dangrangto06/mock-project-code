@@ -1,5 +1,5 @@
 -- ==============================================================================
--- CodeForge Database — Full Rebuild Script (DDL + DML)
+-- CodeForge Database â€” Full Rebuild Script (DDL + DML)
 -- ==============================================================================
 -- Target Engine : Microsoft SQL Server 2019+
 -- Database      : CodeForgeDb
@@ -499,7 +499,7 @@ INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, descr
 VALUES (27, 'Koko Eating Bananas', 'Medium', 'Arrays, Binary search', 67.6, 'Koko has piles of bananas and h hours to eat them all; each hour she picks one pile and eats up to k bananas from it. Return the minimum integer eating speed k that lets her finish every pile within h hours.', '1 <= piles.length <= 10^4', 1000, 256, 1, 8, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
-VALUES (28, 'Majority Element', 'Easy', 'Arrays, Hash map', 76.0, 'Given an array of size n, return the majority element — the element that appears more than floor(n / 2) times. You may assume a majority element always exists.', '1 <= nums.length <= 5*10^4', 1000, 256, 1, 14, 'APPROVED', CURRENT_TIMESTAMP);
+VALUES (28, 'Majority Element', 'Easy', 'Arrays, Hash map', 76.0, 'Given an array of size n, return the majority element â€” the element that appears more than floor(n / 2) times. You may assume a majority element always exists.', '1 <= nums.length <= 5*10^4', 1000, 256, 1, 14, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
 VALUES (29, 'Time Based Key-Value Store', 'Medium', 'Hash map, Binary search', 45.2, 'Design a time-based key-value store that can store several values for the same key at different timestamps, and retrieve the value for a key at (or just before) a requested timestamp.', 'At most 2*10^5 calls total.', 1000, 256, 1, 10, 'APPROVED', CURRENT_TIMESTAMP);
@@ -594,7 +594,7 @@ INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, descr
 VALUES (58, 'Remove Duplicates from Sorted Array', 'Easy', 'Arrays, Two pointers', 80.5, 'Given an array sorted in non-decreasing order, remove the duplicates in place so each unique value appears only once (kept at the front of the array), and return the count of unique values.', '1 <= nums.length <= 3*10^4', 1000, 256, 1, 21, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
-VALUES (59, 'Number of Islands', 'Medium', 'Graphs, Matrix', 51.8, 'Given an m x n grid of ''1'' (land) and ''0'' (water), return the number of islands — groups of land cells connected horizontally or vertically.', '1 <= m, n <= 300', 1000, 256, 1, 17, 'APPROVED', CURRENT_TIMESTAMP);
+VALUES (59, 'Number of Islands', 'Medium', 'Graphs, Matrix', 51.8, 'Given an m x n grid of ''1'' (land) and ''0'' (water), return the number of islands â€” groups of land cells connected horizontally or vertically.', '1 <= m, n <= 300', 1000, 256, 1, 17, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
 VALUES (60, 'Clone Graph', 'Medium', 'Graphs, Hash map', 67.6, 'Given a reference node of a connected undirected graph, produce a complete deep copy of the graph and return the corresponding reference node in the copy.', '0 <= number of nodes <= 100', 1000, 256, 1, 14, 'APPROVED', CURRENT_TIMESTAMP);
@@ -634,7 +634,7 @@ INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, descr
 VALUES (71, 'Remove Nth Node From End of List', 'Medium', 'Linked list, Two pointers', 42.2, 'Given the head of a linked list, remove the nth node counted from the end of the list in a single pass, and return the head.', '1 <= number of nodes <= 30', 1000, 256, 1, 6, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
-VALUES (72, 'Reorder List', 'Medium', 'Linked list, Two pointers', 51.2, 'Given the head of a singly linked list L0 → L1 → ... → Ln, reorder it in place into L0 → Ln → L1 → Ln-1 → L2 → Ln-2 → ... without changing any node''s value.', '1 <= number of nodes <= 5*10^4', 1000, 256, 1, 3, 'APPROVED', CURRENT_TIMESTAMP);
+VALUES (72, 'Reorder List', 'Medium', 'Linked list, Two pointers', 51.2, 'Given the head of a singly linked list L0 â†’ L1 â†’ ... â†’ Ln, reorder it in place into L0 â†’ Ln â†’ L1 â†’ Ln-1 â†’ L2 â†’ Ln-2 â†’ ... without changing any node''s value.', '1 <= number of nodes <= 5*10^4', 1000, 256, 1, 3, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
 VALUES (73, 'N-Queens', 'Hard', 'Backtracking, Matrix', 49.3, 'Given an integer n, place n queens on an n x n chessboard so that no two queens attack each other, and return every distinct board arrangement that achieves this.', '1 <= n <= 9', 1000, 256, 1, 18, 'APPROVED', CURRENT_TIMESTAMP);
@@ -646,10 +646,10 @@ INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, descr
 VALUES (75, 'Copy List with Random Pointer', 'Medium', 'Linked list, Hash map', 48.6, 'Given a linked list where each node also has a random pointer that may point to any node in the list or to null, construct and return a complete deep copy of the list.', '0 <= number of nodes <= 1000', 1000, 256, 1, 21, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
-VALUES (76, 'Maximum Depth of Binary Tree', 'Easy', 'Trees, Recursion', 63.5, 'Given the root of a binary tree, return its maximum depth — the number of nodes along the longest path from the root down to the farthest leaf.', '0 <= number of nodes <= 10^4', 1000, 256, 1, 15, 'APPROVED', CURRENT_TIMESTAMP);
+VALUES (76, 'Maximum Depth of Binary Tree', 'Easy', 'Trees, Recursion', 63.5, 'Given the root of a binary tree, return its maximum depth â€” the number of nodes along the longest path from the root down to the farthest leaf.', '0 <= number of nodes <= 10^4', 1000, 256, 1, 15, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
-VALUES (77, 'Lowest Common Ancestor of a BST', 'Medium', 'Trees, Recursion', 63.9, 'Given a binary search tree and two of its nodes p and q, find their lowest common ancestor — the deepest node that has both p and q among its descendants.', '2 <= number of nodes <= 10^5', 1000, 256, 1, 17, 'APPROVED', CURRENT_TIMESTAMP);
+VALUES (77, 'Lowest Common Ancestor of a BST', 'Medium', 'Trees, Recursion', 63.9, 'Given a binary search tree and two of its nodes p and q, find their lowest common ancestor â€” the deepest node that has both p and q among its descendants.', '2 <= number of nodes <= 10^5', 1000, 256, 1, 17, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
 VALUES (78, 'Binary Tree Level Order Traversal', 'Medium', 'Trees, Queues', 48.4, 'Given the root of a binary tree, return the values of its nodes grouped level by level, from left to right.', '0 <= number of nodes <= 2000', 1000, 256, 1, 6, 'APPROVED', CURRENT_TIMESTAMP);
@@ -1377,7 +1377,7 @@ VALUES (99, 17, 10, 'That queue deduplication tip is huge! Marking on pop instea
 INSERT INTO dbo.discussion_replies (id, discussion_id, author_id, content, created_at)
 VALUES (100, 17, 13, 'Also in-place modification of `grid` might not be allowed in production if input is immutable. Always ask the interviewer first.', DATEADD(hour, -25, CURRENT_TIMESTAMP));
 INSERT INTO dbo.discussion_replies (id, discussion_id, author_id, content, created_at)
-VALUES (101, 17, 16, 'Union-Find with path compression and union by rank has nearly O(1) amortized operations via the inverse Ackermann function α(N).', DATEADD(hour, -24, CURRENT_TIMESTAMP));
+VALUES (101, 17, 16, 'Union-Find with path compression and union by rank has nearly O(1) amortized operations via the inverse Ackermann function Î±(N).', DATEADD(hour, -24, CURRENT_TIMESTAMP));
 INSERT INTO dbo.discussion_replies (id, discussion_id, author_id, content, created_at)
 VALUES (102, 17, 21, 'Outstanding comparison Ryan. Covering DFS, BFS, and DSU tradeoffs shows broad algorithmic maturity.', DATEADD(hour, -23, CURRENT_TIMESTAMP));
 INSERT INTO dbo.discussion_replies (id, discussion_id, author_id, content, created_at)
@@ -1908,4 +1908,244 @@ INSERT INTO dbo.user_login_logs (id, user_id, username, email, login_method, ip_
 VALUES (155, 1, 'alex_morgan', 'alex@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36', '2026-11-26 08:20:15'); -- #155 | User: alex_morgan (PASSWORD) | Event Time: Thursday, 11/26/2026 08:20:15
 
 SET IDENTITY_INSERT dbo.user_login_logs OFF;
+GO
+
+-- ------------------------------------------------------------------------------
+-- H. Demo Learner Accounts: Khanh Hung (Active/Hardworking) & Minh Tien (Lazy)
+-- Password for both accounts: Learner@123
+--   - Khanh Hung : khanhhung@codeforge.io / Learner@123 (14-day streak, 12 solved, active in community)
+--   - Minh Tien  : minhtien@codeforge.io  / Learner@123 (14-day login streak, 2 solved, minimal progress)
+-- ------------------------------------------------------------------------------
+IF NOT EXISTS (SELECT 1 FROM dbo.users WHERE username = 'Khanh Hung')
+BEGIN
+    INSERT INTO dbo.users (username, email, password_hash, full_name, role, streak_days, solved_count, acceptance_rate, practice_time_hours, created_at)
+    VALUES ('Khanh Hung', 'khanhhung@codeforge.io', '$2b$10$mz5NqrTsIc9EH9Or.GWpjedbmIbzjQAf9n924nQIwWJ4Hn9B9Umuu', 'Khanh Hung', 'Learner', 14, 12, 85.71, 18.50, '2026-11-18 08:00:00');
+END;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.users WHERE username = 'Minh Tien')
+BEGIN
+    INSERT INTO dbo.users (username, email, password_hash, full_name, role, streak_days, solved_count, acceptance_rate, practice_time_hours, created_at)
+    VALUES ('Minh Tien', 'minhtien@codeforge.io', '$2b$10$mz5NqrTsIc9EH9Or.GWpjedbmIbzjQAf9n924nQIwWJ4Hn9B9Umuu', 'Minh Tien', 'Learner', 14, 2, 40.00, 2.50, '2026-11-18 09:00:00');
+END;
+
+-- Submissions for Khanh Hung (14 daily submissions across 14 days: 12 Accepted, 2 Failed)
+IF NOT EXISTS (SELECT 1 FROM dbo.submissions WHERE user_id = (SELECT id FROM dbo.users WHERE username = 'Khanh Hung'))
+BEGIN
+    INSERT INTO dbo.submissions (user_id, exercise_id, language, source_code, status, runtime_ms, memory_mb, runtime_beats_pct, memory_beats_pct, tests_passed, total_tests, submitted_at)
+    VALUES
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 1,  'python', 'def pair_sum(nums, target):\n    seen = {}\n    for i, x in enumerate(nums):\n        if target - x in seen:\n            return [seen[target - x], i]\n        seen[x] = i\n    return []', 'Accepted', 28, 17.20, 91.50, 84.10, 10, 10, '2026-11-19 20:10:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 2,  'python', 'def contains_duplicate(nums):\n    return len(set(nums)) < len(nums)', 'Accepted', 35, 24.10, 88.20, 79.40, 10, 10, '2026-11-20 20:25:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 4,  'python', 'from collections import Counter\ndef is_anagram(s, t):\n    return Counter(s) == Counter(t)', 'Accepted', 31, 16.80, 90.10, 85.00, 10, 10, '2026-11-21 19:40:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 8,  'python', 'def is_valid(s):\n    st, mp = [], {")":"(", "]":"[", "}":"{"}\n    for ch in s:\n        if ch in mp:\n            if not st or st.pop() != mp[ch]: return False\n        else:\n            st.append(ch)\n    return not st', 'Accepted', 22, 16.50, 94.30, 88.70, 10, 10, '2026-11-22 21:05:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 10, 'python', 'def search(nums, target):\n    l, r = 0, len(nums) - 1\n    while l <= r:\n        m = (l + r) // 2\n        if nums[m] == target: return m\n        if nums[m] < target: l = m + 1\n        else: r = m - 1\n    return -1', 'Accepted', 42, 17.90, 86.00, 81.20, 10, 10, '2026-11-23 20:15:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 14, 'python', 'def max_profit(prices):\n    mn, best = float("inf"), 0\n    for p in prices:\n        mn = min(mn, p)\n        best = max(best, p - mn)\n    return best', 'Accepted', 48, 22.40, 89.40, 77.60, 10, 10, '2026-11-24 20:50:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 3,  'python', 'from collections import defaultdict\ndef group_anagrams(strs):\n    g = defaultdict(list)\n    for s in strs:\n        g[tuple(sorted(s))].append(s)\n    return list(g.values())', 'Accepted', 56, 19.60, 84.80, 82.30, 10, 10, '2026-11-25 21:10:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 5,  'python', 'from collections import Counter\ndef top_k_frequent(nums, k):\n    return [x for x, _ in Counter(nums).most_common(k)]', 'Accepted', 51, 20.10, 87.10, 80.50, 10, 10, '2026-11-26 20:30:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 6,  'python', 'def product_except_self(nums):\n    n = len(nums)\n    res = [1] * n\n    pre = 1\n    for i in range(n):\n        res[i] = pre\n        pre *= nums[i]\n    suf = 1\n    for i in range(n - 1, -1, -1):\n        res[i] *= suf\n        suf *= nums[i]\n    return res', 'Accepted', 64, 21.80, 85.90, 78.20, 10, 10, '2026-11-27 21:20:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 7,  'python', 'def trap(height):\n    return sum(max(0, min(max(height[:i+1]), max(height[i:])) - height[i]) for i in range(len(height)))', 'Time Limit Exceeded', 2005, 18.10, 12.00, 60.00, 6, 10, '2026-11-28 22:00:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 9,  'python', 'def longest_consecutive(nums):\n    s, best = set(nums), 0\n    for x in s:\n        if x - 1 not in s:\n            y = x\n            while y in s: y += 1\n            best = max(best, y - x)\n    return best', 'Accepted', 61, 25.30, 88.60, 75.40, 10, 10, '2026-11-29 20:45:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 11, 'python', 'def three_sum(nums):\n    nums.sort()\n    res = []\n    for i, a in enumerate(nums):\n        if i > 0 and a == nums[i - 1]: continue\n        l, r = i + 1, len(nums) - 1\n        while l < r:\n            s = a + nums[l] + nums[r]\n            if s < 0: l += 1\n            elif s > 0: r -= 1\n            else:\n                res.append([a, nums[l], nums[r]])\n                l += 1\n                while l < r and nums[l] == nums[l - 1]: l += 1\n    return res', 'Accepted', 112, 19.90, 82.40, 83.10, 10, 10, '2026-11-30 20:15:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 12, 'python', 'def max_area(height):\n    l, r, best = 0, len(height) - 1, 0\n    while l < r:\n        best = max(best, min(height[l], height[r]) * (r - l))\n        if height[l] < height[r]: l += 1\n        else: r -= 1\n    return best', 'Accepted', 79, 23.50, 90.20, 79.80, 10, 10, '2026-12-01 21:00:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 13, 'python', 'def min_window(s, t):\n    # Initial sliding window draft\n    return ""', 'Wrong Answer', 18, 16.40, 20.00, 90.00, 2, 10, '2026-12-02 08:30:00');
+END;
+
+-- Submissions for Minh Tien (Only 2 Accepted early on, 3 failed attempts, very slow progress)
+IF NOT EXISTS (SELECT 1 FROM dbo.submissions WHERE user_id = (SELECT id FROM dbo.users WHERE username = 'Minh Tien'))
+BEGIN
+    INSERT INTO dbo.submissions (user_id, exercise_id, language, source_code, status, runtime_ms, memory_mb, runtime_beats_pct, memory_beats_pct, tests_passed, total_tests, submitted_at)
+    VALUES
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 1, 'python', 'def pair_sum(nums, target):\n    for i in range(len(nums)):\n        for j in range(i + 1, len(nums)):\n            if nums[i] + nums[j] == target:\n                return [i, j]\n    return []', 'Accepted', 142, 17.50, 34.20, 78.00, 10, 10, '2026-11-19 23:10:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 2, 'python', 'def contains_duplicate(nums):\n    return len(set(nums)) != len(nums)', 'Accepted', 48, 24.80, 62.50, 65.10, 10, 10, '2026-11-23 23:40:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 3, 'python', 'def group_anagrams(strs):\n    return [strs]', 'Wrong Answer', 15, 16.20, 10.00, 85.00, 1, 10, '2026-11-25 23:50:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 4, 'python', 'def is_anagram(s, t):\n    return len(s) == len(t)', 'Wrong Answer', 14, 16.10, 10.00, 88.00, 3, 10, '2026-11-28 23:30:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 8, 'python', 'def is_valid(s):\n    st = []\n    for c in s:\n        if c in "([{": st.append(c)\n        else: st.pop()\n    return True', 'Runtime Error', 19, 16.30, 15.00, 82.00, 2, 10, '2026-12-01 23:55:00');
+END;
+
+-- Community Discussions & Replies for Khanh Hung (Minh Tien does not participate)
+IF NOT EXISTS (SELECT 1 FROM dbo.discussions WHERE author_id = (SELECT id FROM dbo.users WHERE username = 'Khanh Hung'))
+BEGIN
+    INSERT INTO dbo.discussions (author_id, title, category, problem_id, problem_title, content, upvotes, moderation_status, created_at)
+    VALUES
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'From O(n^2) to O(n) on Pair Sum using Hash Map', 'Solutions', 1, 'Pair Sum',
+     'Sharing my notes after solving Pair Sum: storing `seen[num] = i` in a dictionary lets you check `target - num` in O(1) average time. Clean, readable, and avoids nested loops.',
+     9, 'APPROVED', '2026-11-22 21:30:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'How I stay consistent with a 14-day Two Pointers & Arrays streak', 'Tips', NULL, NULL,
+     'Doing just one problem every evening after class really adds up. When stuck on Medium problems like 3Sum or Container With Most Water, drawing the left/right pointer movement on paper helps a lot.',
+     14, 'APPROVED', '2026-12-01 21:20:00');
+END;
+
+-- Additional 5 Solution Discussions with attached code (open for community comments)
+IF NOT EXISTS (SELECT 1 FROM dbo.discussions WHERE problem_id = 17 AND category = 'Solutions')
+BEGIN
+    INSERT INTO dbo.discussions (author_id, title, category, problem_id, problem_title, content, upvotes, moderation_status, created_at)
+    VALUES
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'),
+     'O(N) Sliding Window with Last-Seen Index Map for Longest Substring',
+     'Solutions', 17, 'Longest Substring Without Repeating Characters',
+     'Instead of shrinking the left pointer one character at a time, store each character''s latest index in a dictionary and jump `left` directly to `last_seen[ch] + 1` whenever a duplicate appears inside the current window.
+
+```python
+def length_of_longest_substring(s: str) -> int:
+    last_seen = {}
+    left = 0
+    best = 0
+    for right, ch in enumerate(s):
+        if ch in last_seen and last_seen[ch] >= left:
+            left = last_seen[ch] + 1
+        last_seen[ch] = right
+        best = max(best, right - left + 1)
+    return best
+```
+
+Time Complexity: O(N). Space Complexity: O(min(N, M)) where M is the character set size.',
+     15, 'APPROVED', '2026-11-26 21:15:00'),
+
+    (5,
+     'Binary Search on Answer Space: Finding Minimum Eating Speed in O(N log M)',
+     'Solutions', 27, 'Koko Eating Bananas',
+     'The eating speed `k` is monotonic: if Koko can finish all piles at speed `k`, she can also finish at any speed `> k`. That lets us binary search on `[1, max(piles)]` and compute total hours using ceiling division `(pile + mid - 1) // mid`.
+
+```python
+def min_eating_speed(piles, h):
+    left, right = 1, max(piles)
+    while left < right:
+        mid = (left + right) // 2
+        hours = sum((p + mid - 1) // mid for p in piles)
+        if hours <= h:
+            right = mid
+        else:
+            left = mid + 1
+    return left
+```
+
+Time Complexity: O(N log(max(piles))). Space Complexity: O(1).',
+     21, 'APPROVED', '2026-11-27 18:40:00'),
+
+    (9,
+     'Monotonic Decreasing Stack for Daily Temperatures in O(N) Time',
+     'Solutions', 30, 'Daily Temperatures',
+     'Maintain a stack of day indices whose temperatures are strictly decreasing. Whenever today''s temperature is warmer than the day at the top of the stack, pop that index and record `i - prev_day` as its wait time.
+
+```python
+def daily_temperatures(temperatures):
+    ans = [0] * len(temperatures)
+    stack = []
+    for i, temp in enumerate(temperatures):
+        while stack and temperatures[stack[-1]] < temp:
+            prev_day = stack.pop()
+            ans[prev_day] = i - prev_day
+        stack.append(i)
+    return ans
+```
+
+Each index is pushed and popped at most once, giving O(N) time and O(N) space.',
+     19, 'APPROVED', '2026-11-28 20:10:00'),
+
+    (14,
+     'Sort by Start Time and Merge Overlapping Intervals in One Pass',
+     'Solutions', 45, 'Merge Intervals',
+     'Sorting intervals by their start coordinate guarantees that any overlapping intervals appear consecutively. Compare the current interval''s start with `merged[-1][1]`: either extend the end or append a new interval.
+
+```python
+def merge(intervals):
+    intervals.sort(key=lambda x: x[0])
+    merged = [intervals[0]]
+    for start, end in intervals[1:]:
+        if start <= merged[-1][1]:
+            merged[-1][1] = max(merged[-1][1], end)
+        else:
+            merged.append([start, end])
+    return merged
+```
+
+Time Complexity: O(N log N) due to sorting. Space Complexity: O(N) for the output.',
+     27, 'APPROVED', '2026-11-29 19:25:00'),
+
+    (19,
+     'O(1) Space Bottom-Up Fibonacci DP for Climbing Stairs',
+     'Solutions', 62, 'Climbing Stairs',
+     'The number of ways to reach step `n` equals `ways(n - 1) + ways(n - 2)`. Since each state only depends on the previous two values, we only need two rolling variables instead of a full DP array.
+
+```python
+def climb_stairs(n: int) -> int:
+    if n <= 2:
+        return n
+    prev2, prev1 = 1, 2
+    for _ in range(3, n + 1):
+        prev2, prev1 = prev1, prev2 + prev1
+    return prev1
+```
+
+Time Complexity: O(N). Space Complexity: O(1).',
+     16, 'APPROVED', '2026-11-30 22:05:00');
+END;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.discussion_replies WHERE author_id = (SELECT id FROM dbo.users WHERE username = 'Khanh Hung'))
+BEGIN
+    INSERT INTO dbo.discussion_replies (discussion_id, author_id, content, created_at)
+    VALUES
+    (1, (SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Great breakdown! Checking `complement in seen` before inserting also handles duplicate numbers cleanly.', '2026-11-23 20:45:00'),
+    (2, (SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Sorting first and skipping duplicate `nums[i]` values made 3Sum much easier to reason about.', '2026-11-30 20:50:00'),
+    (3, (SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Thanks for this explanation! Sliding window invariants finally clicked for me.', '2026-12-02 08:45:00');
+END;
+
+-- Saved Exercises & Study Notes for Khanh Hung
+IF NOT EXISTS (SELECT 1 FROM dbo.saved_exercises WHERE user_id = (SELECT id FROM dbo.users WHERE username = 'Khanh Hung'))
+BEGIN
+    INSERT INTO dbo.saved_exercises (user_id, exercise_id, created_at)
+    VALUES
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 7,  '2026-11-28 22:05:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 13, '2026-12-02 08:35:00');
+END;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.notes WHERE user_id = (SELECT id FROM dbo.users WHERE username = 'Khanh Hung'))
+BEGIN
+    INSERT INTO dbo.notes (user_id, title, problem_id, problem_title, tags, content, updated_at)
+    VALUES
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Hash Map Complement Pattern', 1, 'Pair Sum', 'arrays, hash-map',
+     'Whenever a problem asks for two elements summing to a target, store value -> index in a dict and look up target - current.', '2026-11-20 20:40:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Two Pointers Shrinking Window Checklist', 12, 'Container With Most Water', 'two-pointers, greedy',
+     'Always move the pointer pointing to the shorter line, because moving the taller one can only decrease or keep the height bounded by the shorter line.', '2026-12-01 21:15:00');
+END;
+
+-- Daily Login Logs for both Khanh Hung and Minh Tien (14 consecutive days: 2026-11-19 to 2026-12-02)
+IF NOT EXISTS (SELECT 1 FROM dbo.user_login_logs WHERE user_id = (SELECT id FROM dbo.users WHERE username = 'Khanh Hung'))
+BEGIN
+    INSERT INTO dbo.user_login_logs (user_id, username, email, login_method, ip_address, location, user_agent, logged_in_at)
+    VALUES
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-19 20:00:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-20 20:10:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-21 19:30:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-22 20:55:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-23 20:05:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-24 20:40:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-25 21:00:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-26 20:20:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-27 21:10:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-28 21:50:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-29 20:35:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-30 20:05:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-12-01 20:50:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Khanh Hung'), 'Khanh Hung', 'khanhhung@codeforge.io', 'PASSWORD', '113.161.45.88', 'Hanoi, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-12-02 08:20:00');
+END;
+
+IF NOT EXISTS (SELECT 1 FROM dbo.user_login_logs WHERE user_id = (SELECT id FROM dbo.users WHERE username = 'Minh Tien'))
+BEGIN
+    INSERT INTO dbo.user_login_logs (user_id, username, email, login_method, ip_address, location, user_agent, logged_in_at)
+    VALUES
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-19 23:05:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-20 23:50:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-21 23:45:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-22 23:52:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-23 23:35:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-24 23:48:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-25 23:45:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-26 23:55:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-27 23:40:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-28 23:25:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-29 23:58:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-11-30 23:42:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-12-01 23:50:00'),
+    ((SELECT id FROM dbo.users WHERE username = 'Minh Tien'), 'Minh Tien', 'minhtien@codeforge.io', 'PASSWORD', '14.241.120.5', 'Ho Chi Minh City, Vietnam', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/128.0.0.0', '2026-12-02 08:05:00');
+END;
 GO

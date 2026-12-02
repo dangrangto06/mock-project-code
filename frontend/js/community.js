@@ -58,7 +58,7 @@ window.CodeForgeCommunity = (function () {
             </button>
             <button type="button" onclick="CodeForgeCommunity.runSnippetInCompiler('${snippetId}', event)"
               class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
-              <span>&#9654; Run in Compiler</span>
+              <span>Run in Compiler</span>
             </button>
           </div>
         </div>
@@ -117,13 +117,10 @@ window.CodeForgeCommunity = (function () {
   function getCategoryColor(category) {
     switch (category) {
       case 'Solutions':
-        return 'bg-emerald-50 text-emerald-800 border-emerald-200';
       case 'Questions':
-        return 'bg-blue-50 text-blue-800 border-blue-200';
-      case 'Interview Prep':
-        return 'bg-purple-50 text-purple-800 border-purple-200';
       case 'Tips':
-        return 'bg-amber-50 text-amber-800 border-amber-200';
+      case 'Interview Prep':
+        return 'bg-emerald-50 text-emerald-800 border-emerald-200';
       default:
         return 'bg-gray-50 text-gray-700 border-gray-200';
     }
@@ -699,8 +696,8 @@ window.CodeForgeCommunity = (function () {
       const isAccepted = !!r.isAccepted;
       const isUpvoted = !!r.isUpvoted;
       const cardClass = isAccepted
-        ? 'bg-emerald-50/40 border-emerald-300 ring-1 ring-emerald-500/20'
-        : 'bg-gray-50/80 border-gray-200/70';
+        ? 'bg-emerald-50 border-emerald-300 ring-1 ring-emerald-500/20'
+        : 'bg-gray-50 border-gray-200';
       const voteBtnClass = isUpvoted
         ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
         : 'bg-white text-gray-500 hover:bg-gray-100 hover:text-gray-800 border-gray-200';
