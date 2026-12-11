@@ -758,3 +758,17 @@ body.dark-theme #library-status-legend span[title="Not started"] {
   background-color: transparent !important;
   opacity: 0.9 !important;
 }
+/* Start a Discussion modal: Code Snippet box Dark Mode & Light Mode text contrast */
+body:not(.dark-theme) #discussion-modal #disc-code-input {
+  color: #1f2937 !important;
+  background-color: #ffffff !important;
+}
+
+body.dark-theme #discussion-modal #disc-code-box {
+  background-color: #242424 !important;
+  border-color: #3e3e3e !important;
+}
+
+body.dark-theme #discussion-modal #disc-code-box label {
+  color: #eff1f6 !important;
+}
