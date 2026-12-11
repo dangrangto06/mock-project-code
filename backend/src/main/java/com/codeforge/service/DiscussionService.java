@@ -38,6 +38,7 @@ public class DiscussionService {
     private final DiscussionReplyUpvoteRepository discussionReplyUpvoteRepository;
     private final CommunityReportRepository communityReportRepository;
     private final UserRepository userRepository;
+    private final ModerationEventService moderationEventService;
 
     private User resolveUser(String username) {
         if (username == null || username.isBlank() || "anonymousUser".equals(username)) {
@@ -130,6 +131,18 @@ public class DiscussionService {
                 .createdAt(LocalDateTime.now())
                 .build();
         discussionUpvoteRepository.save(initialUpvote);
+
+        Map<String, Object> eventPayload = Map.of(
+                "id", discussion.getId(),
+                "title", discussion.getTitle() != null ? discussion.getTitle() : "",
+                "author", author.getUsername() != null ? author.getUsername() : "Anonymous",
+                "category", discussion.getCategory() != null ? discussion.getCategory() : "General"
+        );
+        if ("PENDING".equalsIgnoreCase(modStatus)) {
+            moderationEventService.notifyAdminModeration("DISCUSSION_SUBMITTED", eventPayload);
+        } else if ("APPROVED".equalsIgnoreCase(modStatus)) {
+            moderationEventService.notifyCommunityUpdate("DISCUSSION_APPROVED", eventPayload);
+        }
 
         return toDto(discussion, author);
     }
@@ -294,7 +307,14 @@ public class DiscussionService {
                 .createdAt(LocalDateTime.now())
                 .build();
 
-        communityReportRepository.save(report);
+        report = communityReportRepository.save(report);
+        moderationEventService.notifyAdminModeration("REPORT_SUBMITTED", Map.of(
+                "id", report.getId(),
+                "reportType", type,
+                "targetId", request.getTargetId(),
+                "reason", report.getReason() != null ? report.getReason() : "Flagged",
+                "author", reporter.getUsername() != null ? reporter.getUsername() : "Anonymous"
+        ));
         return Map.of("success", true, "message", "Report submitted successfully. Thank you for helping keep the community clean.");
     }
 

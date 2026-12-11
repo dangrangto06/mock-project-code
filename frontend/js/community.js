@@ -3,6 +3,7 @@
 
 window.CodeForgeCommunity = (function () {
   const STORAGE_KEY = 'codeforge_discussions';
+  const COMMUNITY_STREAM_URL = 'http://localhost:8080/api/discussions/stream';
   let posts = [];
   let activeCategory = 'all';
   let searchQuery = '';
@@ -10,6 +11,10 @@ window.CodeForgeCommunity = (function () {
   let currentViewingPostId = null;
   let snippetCounter = 0;
   const snippetStore = {};
+  let eventsBound = false;
+  let communityStream = null;
+  let communityReconnectTimer = null;
+  let pendingSilentRefresh = false;
 
   function escapeHtml(str) {
     if (!str) return '';
@@ -140,8 +145,8 @@ window.CodeForgeCommunity = (function () {
   async function loadDiscussions() {
     try {
       if (window.CodeForgeAPI) {
-        const fetched = await CodeForgeAPI.getDiscussions(activeCategory);
-        if (Array.isArray(fetched) && fetched.length > 0) {
+        const fetched = await CodeForgeAPI.getDiscussions('all');
+        if (Array.isArray(fetched)) {
           posts = fetched;
           saveDiscussionsToStorage();
           renderDiscussions();
@@ -197,7 +202,77 @@ window.CodeForgeCommunity = (function () {
     return Array.isArray(post.replies) && post.replies.some(r => !!r.isAccepted);
   }
 
+  function isCommunityViewActive() {
+    const pageEl = document.getElementById('page-community');
+    if (pageEl && !pageEl.classList.contains('hidden')) return true;
+    const hash = window.location.hash || '';
+    return hash === '#community' || hash.startsWith('#community/');
+  }
+
+  function startCommunityStream() {
+    if (typeof window.EventSource === 'undefined') return;
+    if (
+      communityStream &&
+      (communityStream.readyState === EventSource.OPEN || communityStream.readyState === EventSource.CONNECTING)
+    ) {
+      return;
+    }
+
+    if (communityReconnectTimer) {
+      clearTimeout(communityReconnectTimer);
+      communityReconnectTimer = null;
+    }
+    if (communityStream) {
+      try { communityStream.close(); } catch (_) {}
+      communityStream = null;
+    }
+
+    try {
+      communityStream = new EventSource(COMMUNITY_STREAM_URL);
+    } catch (_) {
+      return;
+    }
+
+    communityStream.addEventListener('community-update', () => {
+      if (isCommunityViewActive()) {
+        pendingSilentRefresh = false;
+        loadDiscussions();
+      } else {
+        pendingSilentRefresh = true;
+      }
+    });
+
+    communityStream.onerror = () => {
+      if (communityStream) {
+        try { communityStream.close(); } catch (_) {}
+        communityStream = null;
+      }
+      if (!communityReconnectTimer) {
+        communityReconnectTimer = setTimeout(() => {
+          communityReconnectTimer = null;
+          startCommunityStream();
+        }, 4000);
+      }
+    };
+  }
+
+  function stopCommunityStream() {
+    if (communityReconnectTimer) {
+      clearTimeout(communityReconnectTimer);
+      communityReconnectTimer = null;
+    }
+    if (communityStream) {
+      try { communityStream.close(); } catch (_) {}
+      communityStream = null;
+    }
+  }
+
   function renderDiscussions() {
+    if (pendingSilentRefresh && isCommunityViewActive()) {
+      pendingSilentRefresh = false;
+      loadDiscussions();
+      return;
+    }
     const feed = document.getElementById('community-posts-feed');
     if (!feed) return;
 
@@ -511,7 +586,11 @@ window.CodeForgeCommunity = (function () {
       try {
         createdFromApi = await CodeForgeAPI.createDiscussion(payload);
       } catch (apiErr) {
-        console.warn("API createDiscussion failed, using local.", apiErr);
+        console.error("API createDiscussion failed:", apiErr);
+        if (window.CodeForgeApp) {
+          CodeForgeApp.showToast(`Failed to submit discussion: ${apiErr.message || 'Server error'}`, 'error');
+        }
+        return;
       }
     }
 
@@ -533,27 +612,35 @@ window.CodeForgeCommunity = (function () {
       }
     } catch (_) {}
 
-    const newPost = createdFromApi || {
-      id: 'post-' + Date.now(),
-      title,
-      authorName,
-      authorInitials,
-      authorRole,
-      category,
-      problemId,
-      problemTitle,
-      content,
-      codeLanguage,
-      codeSnippet,
-      upvotes: 1,
-      isUpvoted: true,
-      isAuthor: true,
-      repliesCount: 0,
-      createdAt: 'Just now',
-      replies: []
-    };
+    const isRoleAdmin = !!(authorRole && authorRole.toLowerCase() === 'admin');
+    const newPost = createdFromApi
+      ? {
+          ...createdFromApi,
+          isAuthor: true,
+          moderationStatus: createdFromApi.moderationStatus || (isRoleAdmin ? 'APPROVED' : 'PENDING')
+        }
+      : {
+          id: 'post-' + Date.now(),
+          title,
+          authorName,
+          authorInitials,
+          authorRole,
+          category,
+          problemId,
+          problemTitle,
+          content,
+          codeLanguage,
+          codeSnippet,
+          upvotes: 1,
+          isUpvoted: true,
+          isAuthor: true,
+          moderationStatus: isRoleAdmin ? 'APPROVED' : 'PENDING',
+          repliesCount: 0,
+          createdAt: 'Just now',
+          replies: []
+        };
 
-    const isPostAdmin = (authorRole && authorRole.toLowerCase() === 'admin') || (createdFromApi && createdFromApi.moderationStatus === 'APPROVED');
+    const isPostAdmin = newPost.moderationStatus === 'APPROVED';
 
     posts.unshift(newPost);
     saveDiscussionsToStorage();
@@ -931,6 +1018,11 @@ window.CodeForgeCommunity = (function () {
   }
 
   function bindEvents() {
+    if (eventsBound) return;
+    eventsBound = true;
+
+    window.addEventListener('beforeunload', stopCommunityStream);
+
     // Start Discussion Button
     const btnCreate = document.getElementById('btn-create-discussion');
     if (btnCreate) btnCreate.addEventListener('click', openCreateModal);
@@ -1107,12 +1199,16 @@ window.CodeForgeCommunity = (function () {
     loadDiscussions();
     populateProblemSelect();
     bindEvents();
+    startCommunityStream();
     renderDiscussions();
   }
 
   return {
     init,
+    loadDiscussions,
     renderDiscussions,
+    startCommunityStream,
+    stopCommunityStream,
     openCreateModal,
     closeCreateModal,
     openViewModal,

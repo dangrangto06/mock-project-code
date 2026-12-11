@@ -20,12 +20,17 @@ window.CodeForgeAPI = (function () {
       healthPromise = fetch(`${API_BASE}/health`, { method: 'GET', signal: AbortSignal.timeout(1500) })
         .then(res => {
           isBackendOnline = res.ok;
-          if (isBackendOnline) console.log("Connected to CodeForge Backend at", API_BASE);
-          else console.log("Backend offline, running in standalone client mode.");
+          if (isBackendOnline) {
+            console.log("Connected to CodeForge Backend at", API_BASE);
+          } else {
+            healthPromise = null;
+            console.log("Backend offline, running in standalone client mode.");
+          }
           return isBackendOnline;
         })
         .catch(() => {
           isBackendOnline = false;
+          healthPromise = null;
           console.log("Backend offline, running in standalone client mode.");
           return false;
         });
@@ -412,18 +417,22 @@ window.CodeForgeAPI = (function () {
   async function createDiscussion(payload) {
     await checkBackend();
     if (isBackendOnline && isAuthenticated()) {
-      try {
-        const res = await fetch(`${API_BASE}/discussions`, {
-          method: 'POST',
-          headers: getAuthHeaders(),
-          body: JSON.stringify(payload)
-        });
-        if (res.ok) {
-          return await res.json();
-        }
-      } catch (e) {
-        console.warn("Create discussion API error, falling back to local.", e);
+      const res = await fetch(`${API_BASE}/discussions`, {
+        method: 'POST',
+        headers: getAuthHeaders(),
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        return await res.json();
       }
+      let errMsg = `Server error (${res.status})`;
+      try {
+        const errBody = await res.json();
+        if (errBody && (errBody.message || errBody.error)) {
+          errMsg = errBody.message || errBody.error;
+        }
+      } catch (_) {}
+      throw new Error(errMsg);
     }
     return null;
   }

@@ -109,22 +109,29 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
+    @Override
+    protected boolean shouldNotFilterAsyncDispatch() {
+        return false;
+    }
+
     /**
-     * Extracts the raw JWT token from the HTTP {@code Authorization} header.
-     *
-     * <p>
-     * Checks that the header has text and strictly begins with the
-     * {@code "Bearer "} prefix (case-sensitive).
-     * </p>
+     * Extracts the raw JWT token from the HTTP {@code Authorization} header,
+     * falling back to the {@code token} query parameter strictly for SSE {@code /stream} endpoints.
      *
      * @param request Incoming HTTP servlet request.
-     * @return 7-character substring containing the raw token, or {@code null} if
-     *         missing or malformed.
+     * @return Raw JWT token string, or {@code null} if missing or malformed.
      */
     private String parseJwt(HttpServletRequest request) {
         String headerAuth = request.getHeader("Authorization");
         if (StringUtils.hasText(headerAuth) && headerAuth.startsWith("Bearer ")) {
             return headerAuth.substring(7);
+        }
+        String requestUri = request.getRequestURI();
+        if (requestUri != null && requestUri.endsWith("/stream")) {
+            String tokenParam = request.getParameter("token");
+            if (StringUtils.hasText(tokenParam)) {
+                return tokenParam.trim();
+            }
         }
         return null;
     }

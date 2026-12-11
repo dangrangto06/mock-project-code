@@ -2,12 +2,15 @@ package com.codeforge.controller;
 
 import com.codeforge.dto.DiscussionDto;
 import com.codeforge.service.DiscussionService;
+import com.codeforge.service.ModerationEventService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 import java.util.Map;
@@ -21,6 +24,7 @@ import java.util.Map;
 public class DiscussionController {
 
     private final DiscussionService discussionService;
+    private final ModerationEventService moderationEventService;
 
     /**
      * Public endpoint to retrieve community discussions.
@@ -31,6 +35,14 @@ public class DiscussionController {
             Authentication authentication) {
         String username = authentication != null ? authentication.getName() : null;
         return ResponseEntity.ok(discussionService.getAllDiscussions(category, username));
+    }
+
+    /**
+     * Public Server-Sent Events (SSE) stream for live community discussion updates.
+     */
+    @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamCommunityUpdates() {
+        return moderationEventService.subscribeCommunity();
     }
 
     /**

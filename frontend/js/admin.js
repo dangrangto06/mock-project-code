@@ -6,6 +6,8 @@
 (function() {
   'use strict';
 
+  const ADMIN_API_BASE = 'http://localhost:8080/api';
+
   let stats = null;
   let pendingProblems = [];
   let pendingDiscussions = [];
@@ -26,6 +28,10 @@
   let visitRouteFilter = 'ALL';
   let eventsBound = false;
   let trackingPollInterval = null;
+  let moderationStream = null;
+  let moderationStreamToken = '';
+  let moderationReconnectTimer = null;
+  let moderationFallbackPollTimer = null;
 
   function escapeHtml(str) {
     if (!str) return '';
@@ -93,8 +99,205 @@
     return parts[0].substring(0, 2).toUpperCase();
   }
 
+  function getStoredAuthToken() {
+    try {
+      return localStorage.getItem('codeforge_token') || sessionStorage.getItem('codeforge_token') || '';
+    } catch (_) {
+      return '';
+    }
+  }
+
+  function isCurrentUserAdmin() {
+    try {
+      if (!getStoredAuthToken()) return false;
+      const stored = localStorage.getItem('codeforge_user') || sessionStorage.getItem('codeforge_user');
+      if (!stored) return false;
+      const u = JSON.parse(stored);
+      if (u && typeof u.role === 'string' && u.role.toLowerCase() === 'admin') return true;
+      if (u && Array.isArray(u.roles) && u.roles.some(r => String(r).toUpperCase() === 'ADMIN' || String(r).toUpperCase() === 'ROLE_ADMIN')) return true;
+    } catch (_) {}
+    return false;
+  }
+
+  function ensureModerationLiveIndicator() {
+    let badge = document.getElementById('admin-moderation-live-badge');
+    if (!badge) {
+      const tabMod = document.getElementById('tab-admin-mod');
+      if (!tabMod) return null;
+      badge = document.createElement('span');
+      badge.id = 'admin-moderation-live-badge';
+      badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 transition';
+      badge.title = 'Real-time moderation stream connected';
+      badge.innerHTML = `
+        <span class="relative flex h-2 w-2">
+          <span id="admin-mod-live-ping" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span id="admin-mod-live-dot" class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+        </span>
+        <span id="admin-mod-live-label">Live</span>
+      `;
+      tabMod.appendChild(badge);
+    }
+    return badge;
+  }
+
+  function updateModerationLiveIndicator(state) {
+    const badge = ensureModerationLiveIndicator();
+    if (!badge) return;
+    const ping = document.getElementById('admin-mod-live-ping');
+    const dot = document.getElementById('admin-mod-live-dot');
+    const label = document.getElementById('admin-mod-live-label');
+
+    if (state === 'connected') {
+      badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 transition';
+      badge.title = 'Real-time moderation stream connected';
+      if (ping) ping.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
+      if (dot) dot.className = 'relative inline-flex rounded-full h-2 w-2 bg-emerald-500';
+      if (label) label.textContent = 'Live';
+    } else {
+      badge.className = 'inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 transition';
+      badge.title = 'Reconnecting to live moderation stream (fallback sync active)';
+      if (ping) ping.className = 'hidden';
+      if (dot) dot.className = 'relative inline-flex rounded-full h-2 w-2 bg-amber-500';
+      if (label) label.textContent = 'Reconnecting';
+    }
+  }
+
+  function startModerationFallbackPoll() {
+    if (moderationFallbackPollTimer) return;
+    moderationFallbackPollTimer = setInterval(async () => {
+      if (!isCurrentUserAdmin()) {
+        stopModerationStream();
+        return;
+      }
+      await Promise.all([loadStats(), loadModerationQueue()]);
+    }, 5000);
+  }
+
+  function stopModerationFallbackPoll() {
+    if (moderationFallbackPollTimer) {
+      clearInterval(moderationFallbackPollTimer);
+      moderationFallbackPollTimer = null;
+    }
+  }
+
+  function startModerationStream() {
+    if (!isCurrentUserAdmin() || typeof window.EventSource === 'undefined') {
+      stopModerationStream();
+      return;
+    }
+
+    ensureModerationLiveIndicator();
+    const token = getStoredAuthToken();
+    if (!token) {
+      stopModerationStream();
+      return;
+    }
+
+    if (
+      moderationStream &&
+      moderationStreamToken === token &&
+      (moderationStream.readyState === EventSource.OPEN || moderationStream.readyState === EventSource.CONNECTING)
+    ) {
+      return;
+    }
+
+    if (moderationReconnectTimer) {
+      clearTimeout(moderationReconnectTimer);
+      moderationReconnectTimer = null;
+    }
+    if (moderationStream) {
+      try { moderationStream.close(); } catch (_) {}
+      moderationStream = null;
+    }
+
+    const url = `${ADMIN_API_BASE}/admin/moderation/stream?token=${encodeURIComponent(token)}`;
+    moderationStreamToken = token;
+
+    try {
+      moderationStream = new EventSource(url);
+    } catch (_) {
+      updateModerationLiveIndicator('reconnecting');
+      startModerationFallbackPoll();
+      return;
+    }
+
+    const handleConnected = () => {
+      stopModerationFallbackPoll();
+      if (moderationReconnectTimer) {
+        clearTimeout(moderationReconnectTimer);
+        moderationReconnectTimer = null;
+      }
+      updateModerationLiveIndicator('connected');
+    };
+
+    moderationStream.onopen = handleConnected;
+    moderationStream.addEventListener('connected', handleConnected);
+
+    moderationStream.addEventListener('moderation-update', async (event) => {
+      let payload = {};
+      try {
+        payload = event && event.data ? JSON.parse(event.data) : {};
+      } catch (_) {}
+
+      await Promise.all([loadStats(), loadModerationQueue()]);
+
+      if (window.CodeForgeApp && typeof CodeForgeApp.showToast === 'function') {
+        const type = payload.eventType || '';
+        if (type === 'DISCUSSION_SUBMITTED') {
+          CodeForgeApp.showToast(
+            `New pending discussion from ${payload.author || 'Learner'}: ${payload.title || 'Untitled'}`,
+            'info'
+          );
+        } else if (type === 'PROBLEM_SUBMITTED') {
+          CodeForgeApp.showToast(
+            `New pending problem from ${payload.author || 'Learner'}: ${payload.title || 'Untitled'}`,
+            'info'
+          );
+        } else if (type === 'REPORT_SUBMITTED') {
+          CodeForgeApp.showToast(
+            `New community report from ${payload.author || 'Learner'}: ${payload.reason || 'Flagged content'}`,
+            'info'
+          );
+        }
+      }
+    });
+
+    moderationStream.onerror = () => {
+      if (moderationStream) {
+        try { moderationStream.close(); } catch (_) {}
+        moderationStream = null;
+      }
+      if (!isCurrentUserAdmin()) {
+        stopModerationStream();
+        return;
+      }
+      updateModerationLiveIndicator('reconnecting');
+      startModerationFallbackPoll();
+      if (!moderationReconnectTimer) {
+        moderationReconnectTimer = setTimeout(() => {
+          moderationReconnectTimer = null;
+          startModerationStream();
+        }, 3000);
+      }
+    };
+  }
+
+  function stopModerationStream() {
+    if (moderationReconnectTimer) {
+      clearTimeout(moderationReconnectTimer);
+      moderationReconnectTimer = null;
+    }
+    stopModerationFallbackPoll();
+    if (moderationStream) {
+      try { moderationStream.close(); } catch (_) {}
+      moderationStream = null;
+    }
+    moderationStreamToken = '';
+  }
+
   async function init() {
     bindEvents();
+    startModerationStream();
     await loadStats();
     if (activeTab === 'moderation') {
       await loadModerationQueue();
@@ -198,6 +401,8 @@
     if (btnCloseReject) btnCloseReject.addEventListener('click', closeRejectModal);
     if (btnCancelReject) btnCancelReject.addEventListener('click', closeRejectModal);
     if (btnConfirmReject) btnConfirmReject.addEventListener('click', confirmReject);
+
+    window.addEventListener('beforeunload', stopModerationStream);
   }
 
   function switchTab(tab) {
@@ -1170,7 +1375,9 @@
     deleteFeedback,
     changeRole,
     switchTab,
-    loadTrackingData
+    loadTrackingData,
+    startModerationStream,
+    stopModerationStream
   };
 
 })();
