@@ -47,6 +47,7 @@ public class AdminService {
         private final com.codeforge.repository.FeedbackRepository feedbackRepository;
         private final UserLoginLogRepository userLoginLogRepository;
         private final PageVisitLogRepository pageVisitLogRepository;
+        private final ModerationEventService moderationEventService;
 
         /**
          * Aggregates platform telemetry and pending counts.
@@ -118,6 +119,11 @@ public class AdminService {
                 exercise.setModerationStatus("APPROVED");
                 exercise.setRejectionReason(null);
                 exerciseRepository.save(exercise);
+
+                moderationEventService.notifyAdminModeration("PROBLEM_APPROVED", Map.of(
+                                "id", exercise.getId(),
+                                "title", exercise.getTitle() != null ? exercise.getTitle() : ""
+                ));
         }
 
         /**
@@ -131,6 +137,11 @@ public class AdminService {
                 exercise.setModerationStatus("REJECTED");
                 exercise.setRejectionReason(reason != null ? reason.trim() : "Does not meet guidelines.");
                 exerciseRepository.save(exercise);
+
+                moderationEventService.notifyAdminModeration("PROBLEM_REJECTED", Map.of(
+                                "id", exercise.getId(),
+                                "title", exercise.getTitle() != null ? exercise.getTitle() : ""
+                ));
         }
 
         /**
@@ -144,6 +155,14 @@ public class AdminService {
                 discussion.setModerationStatus("APPROVED");
                 discussion.setRejectionReason(null);
                 discussionRepository.save(discussion);
+
+                Map<String, Object> payload = Map.of(
+                                "id", discussion.getId(),
+                                "title", discussion.getTitle() != null ? discussion.getTitle() : "",
+                                "status", "APPROVED"
+                );
+                moderationEventService.notifyAdminModeration("DISCUSSION_APPROVED", payload);
+                moderationEventService.notifyCommunityUpdate("DISCUSSION_APPROVED", payload);
         }
 
         /**
@@ -157,6 +176,14 @@ public class AdminService {
                 discussion.setModerationStatus("REJECTED");
                 discussion.setRejectionReason(reason != null ? reason.trim() : "Violates community guidelines.");
                 discussionRepository.save(discussion);
+
+                Map<String, Object> payload = Map.of(
+                                "id", discussion.getId(),
+                                "title", discussion.getTitle() != null ? discussion.getTitle() : "",
+                                "status", "REJECTED"
+                );
+                moderationEventService.notifyAdminModeration("DISCUSSION_REJECTED", payload);
+                moderationEventService.notifyCommunityUpdate("DISCUSSION_REJECTED", payload);
         }
 
         /**
@@ -287,6 +314,8 @@ public class AdminService {
                                 .orElseThrow(() -> ApiException.notFound("Report not found: " + reportId));
                 report.setStatus("DISMISSED");
                 communityReportRepository.save(report);
+
+                moderationEventService.notifyAdminModeration("REPORT_DISMISSED", Map.of("id", reportId));
         }
 
         /**
@@ -322,6 +351,14 @@ public class AdminService {
                 if (communityReportRepository.existsById(reportId)) {
                         communityReportRepository.deleteById(reportId);
                 }
+
+                Map<String, Object> payload = Map.of(
+                                "id", reportId,
+                                "reportType", type != null ? type : "",
+                                "targetId", targetId != null ? targetId : 0L
+                );
+                moderationEventService.notifyAdminModeration("REPORT_DELETED", payload);
+                moderationEventService.notifyCommunityUpdate("CONTENT_REMOVED", payload);
         }
 
         /**
@@ -331,6 +368,7 @@ public class AdminService {
         public void deleteDiscussion(Long id) {
                 Discussion discussion = discussionRepository.findById(id)
                                 .orElseThrow(() -> ApiException.notFound("Discussion not found: " + id));
+                String title = discussion.getTitle() != null ? discussion.getTitle() : "";
                 if (discussion.getReplies() != null) {
                         for (DiscussionReply rep : discussion.getReplies()) {
                                 communityReportRepository.deleteByReportTypeAndTargetId("REPLY", rep.getId());
@@ -338,6 +376,14 @@ public class AdminService {
                 }
                 communityReportRepository.deleteByReportTypeAndTargetId("DISCUSSION", id);
                 discussionRepository.delete(discussion);
+
+                Map<String, Object> payload = Map.of(
+                                "id", id,
+                                "title", title,
+                                "status", "DELETED"
+                );
+                moderationEventService.notifyAdminModeration("DISCUSSION_DELETED", payload);
+                moderationEventService.notifyCommunityUpdate("DISCUSSION_DELETED", payload);
         }
 
         /**

@@ -1,5 +1,5 @@
 -- ==============================================================================
--- CodeForge Database â€” Full Rebuild Script (DDL + DML)
+-- CodeForge Database - Full Rebuild Script (DDL + DML)
 -- ==============================================================================
 -- Target Engine : Microsoft SQL Server 2019+
 -- Database      : CodeForgeDb
@@ -37,6 +37,7 @@ IF OBJECT_ID('dbo.page_visit_logs', 'U') IS NOT NULL DROP TABLE dbo.page_visit_l
 IF OBJECT_ID('dbo.user_login_logs', 'U') IS NOT NULL DROP TABLE dbo.user_login_logs;
 IF OBJECT_ID('dbo.feedbacks', 'U') IS NOT NULL DROP TABLE dbo.feedbacks;
 IF OBJECT_ID('dbo.community_reports', 'U') IS NOT NULL DROP TABLE dbo.community_reports;
+DROP TABLE IF EXISTS dbo.discussion_reply_upvotes;
 IF OBJECT_ID('dbo.discussion_upvotes', 'U') IS NOT NULL DROP TABLE dbo.discussion_upvotes;
 IF OBJECT_ID('dbo.discussion_replies', 'U') IS NOT NULL DROP TABLE dbo.discussion_replies;
 IF OBJECT_ID('dbo.discussions', 'U') IS NOT NULL DROP TABLE dbo.discussions;
@@ -164,17 +165,19 @@ GO
 -- 7. Table: dbo.discussions
 -- ------------------------------------------------------------------------------
 CREATE TABLE dbo.discussions (
-    id               BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
-    author_id        BIGINT NOT NULL,
-    title            VARCHAR(255) NOT NULL,
-    category         VARCHAR(50) NOT NULL,
-    problem_id       BIGINT NULL,
-    problem_title    VARCHAR(255) NULL,
-    content          TEXT NOT NULL,
-    upvotes          INT DEFAULT 0 NOT NULL,
+    id                BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    author_id         BIGINT NOT NULL,
+    title             VARCHAR(255) NOT NULL,
+    category          VARCHAR(50) NOT NULL,
+    problem_id        BIGINT NULL,
+    problem_title     VARCHAR(255) NULL,
+    content           TEXT NOT NULL,
+    code_language     VARCHAR(40) NULL,
+    code_snippet      TEXT NULL,
+    upvotes           INT DEFAULT 0 NOT NULL,
     moderation_status VARCHAR(20) DEFAULT 'APPROVED' NOT NULL,
     rejection_reason  VARCHAR(500) NULL,
-    created_at       DATETIME2 NULL,
+    created_at        DATETIME2 NULL,
     CONSTRAINT fk_discussions_author FOREIGN KEY (author_id) REFERENCES dbo.users(id)
 );
 GO
@@ -187,6 +190,10 @@ CREATE TABLE dbo.discussion_replies (
     discussion_id    BIGINT NOT NULL,
     author_id        BIGINT NOT NULL,
     content          TEXT NOT NULL,
+    code_language    VARCHAR(40) NULL,
+    code_snippet     TEXT NULL,
+    upvotes          INT DEFAULT 0 NOT NULL,
+    is_accepted      BIT DEFAULT 0 NOT NULL,
     created_at       DATETIME2 NULL,
     CONSTRAINT fk_discussion_replies_discussion FOREIGN KEY (discussion_id) REFERENCES dbo.discussions(id) ON DELETE CASCADE,
     CONSTRAINT fk_discussion_replies_author FOREIGN KEY (author_id) REFERENCES dbo.users(id)
@@ -204,6 +211,20 @@ CREATE TABLE dbo.discussion_upvotes (
     CONSTRAINT uk_discussion_upvotes UNIQUE (discussion_id, user_id),
     CONSTRAINT fk_discussion_upvotes_discussion FOREIGN KEY (discussion_id) REFERENCES dbo.discussions(id) ON DELETE CASCADE,
     CONSTRAINT fk_discussion_upvotes_user FOREIGN KEY (user_id) REFERENCES dbo.users(id)
+);
+GO
+
+-- ------------------------------------------------------------------------------
+-- 9b. Table: dbo.discussion_reply_upvotes
+-- ------------------------------------------------------------------------------
+CREATE TABLE dbo.discussion_reply_upvotes (
+    id               BIGINT IDENTITY(1,1) NOT NULL PRIMARY KEY,
+    reply_id         BIGINT NOT NULL,
+    user_id          BIGINT NOT NULL,
+    created_at       DATETIME2 NULL,
+    CONSTRAINT uk_discussion_reply_upvotes UNIQUE (reply_id, user_id),
+    CONSTRAINT fk_discussion_reply_upvotes_reply FOREIGN KEY (reply_id) REFERENCES dbo.discussion_replies(id) ON DELETE CASCADE,
+    CONSTRAINT fk_discussion_reply_upvotes_user FOREIGN KEY (user_id) REFERENCES dbo.users(id)
 );
 GO
 
@@ -499,7 +520,7 @@ INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, descr
 VALUES (27, 'Koko Eating Bananas', 'Medium', 'Arrays, Binary search', 67.6, 'Koko has piles of bananas and h hours to eat them all; each hour she picks one pile and eats up to k bananas from it. Return the minimum integer eating speed k that lets her finish every pile within h hours.', '1 <= piles.length <= 10^4', 1000, 256, 1, 8, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
-VALUES (28, 'Majority Element', 'Easy', 'Arrays, Hash map', 76.0, 'Given an array of size n, return the majority element â€” the element that appears more than floor(n / 2) times. You may assume a majority element always exists.', '1 <= nums.length <= 5*10^4', 1000, 256, 1, 14, 'APPROVED', CURRENT_TIMESTAMP);
+VALUES (28, 'Majority Element', 'Easy', 'Arrays, Hash map', 76.0, 'Given an array of size n, return the majority element - the element that appears more than floor(n / 2) times. You may assume a majority element always exists.', '1 <= nums.length <= 5*10^4', 1000, 256, 1, 14, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
 VALUES (29, 'Time Based Key-Value Store', 'Medium', 'Hash map, Binary search', 45.2, 'Design a time-based key-value store that can store several values for the same key at different timestamps, and retrieve the value for a key at (or just before) a requested timestamp.', 'At most 2*10^5 calls total.', 1000, 256, 1, 10, 'APPROVED', CURRENT_TIMESTAMP);
@@ -594,7 +615,7 @@ INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, descr
 VALUES (58, 'Remove Duplicates from Sorted Array', 'Easy', 'Arrays, Two pointers', 80.5, 'Given an array sorted in non-decreasing order, remove the duplicates in place so each unique value appears only once (kept at the front of the array), and return the count of unique values.', '1 <= nums.length <= 3*10^4', 1000, 256, 1, 21, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
-VALUES (59, 'Number of Islands', 'Medium', 'Graphs, Matrix', 51.8, 'Given an m x n grid of ''1'' (land) and ''0'' (water), return the number of islands â€” groups of land cells connected horizontally or vertically.', '1 <= m, n <= 300', 1000, 256, 1, 17, 'APPROVED', CURRENT_TIMESTAMP);
+VALUES (59, 'Number of Islands', 'Medium', 'Graphs, Matrix', 51.8, 'Given an m x n grid of ''1'' (land) and ''0'' (water), return the number of islands - groups of land cells connected horizontally or vertically.', '1 <= m, n <= 300', 1000, 256, 1, 17, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
 VALUES (60, 'Clone Graph', 'Medium', 'Graphs, Hash map', 67.6, 'Given a reference node of a connected undirected graph, produce a complete deep copy of the graph and return the corresponding reference node in the copy.', '0 <= number of nodes <= 100', 1000, 256, 1, 14, 'APPROVED', CURRENT_TIMESTAMP);
@@ -634,7 +655,7 @@ INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, descr
 VALUES (71, 'Remove Nth Node From End of List', 'Medium', 'Linked list, Two pointers', 42.2, 'Given the head of a linked list, remove the nth node counted from the end of the list in a single pass, and return the head.', '1 <= number of nodes <= 30', 1000, 256, 1, 6, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
-VALUES (72, 'Reorder List', 'Medium', 'Linked list, Two pointers', 51.2, 'Given the head of a singly linked list L0 â†’ L1 â†’ ... â†’ Ln, reorder it in place into L0 â†’ Ln â†’ L1 â†’ Ln-1 â†’ L2 â†’ Ln-2 â†’ ... without changing any node''s value.', '1 <= number of nodes <= 5*10^4', 1000, 256, 1, 3, 'APPROVED', CURRENT_TIMESTAMP);
+VALUES (72, 'Reorder List', 'Medium', 'Linked list, Two pointers', 51.2, 'Given the head of a singly linked list L0 -> L1 -> ... -> Ln, reorder it in place into L0 -> Ln -> L1 -> Ln-1 -> L2 -> Ln-2 -> ... without changing any node''s value.', '1 <= number of nodes <= 5*10^4', 1000, 256, 1, 3, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
 VALUES (73, 'N-Queens', 'Hard', 'Backtracking, Matrix', 49.3, 'Given an integer n, place n queens on an n x n chessboard so that no two queens attack each other, and return every distinct board arrangement that achieves this.', '1 <= n <= 9', 1000, 256, 1, 18, 'APPROVED', CURRENT_TIMESTAMP);
@@ -646,10 +667,10 @@ INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, descr
 VALUES (75, 'Copy List with Random Pointer', 'Medium', 'Linked list, Hash map', 48.6, 'Given a linked list where each node also has a random pointer that may point to any node in the list or to null, construct and return a complete deep copy of the list.', '0 <= number of nodes <= 1000', 1000, 256, 1, 21, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
-VALUES (76, 'Maximum Depth of Binary Tree', 'Easy', 'Trees, Recursion', 63.5, 'Given the root of a binary tree, return its maximum depth â€” the number of nodes along the longest path from the root down to the farthest leaf.', '0 <= number of nodes <= 10^4', 1000, 256, 1, 15, 'APPROVED', CURRENT_TIMESTAMP);
+VALUES (76, 'Maximum Depth of Binary Tree', 'Easy', 'Trees, Recursion', 63.5, 'Given the root of a binary tree, return its maximum depth - the number of nodes along the longest path from the root down to the farthest leaf.', '0 <= number of nodes <= 10^4', 1000, 256, 1, 15, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
-VALUES (77, 'Lowest Common Ancestor of a BST', 'Medium', 'Trees, Recursion', 63.9, 'Given a binary search tree and two of its nodes p and q, find their lowest common ancestor â€” the deepest node that has both p and q among its descendants.', '2 <= number of nodes <= 10^5', 1000, 256, 1, 17, 'APPROVED', CURRENT_TIMESTAMP);
+VALUES (77, 'Lowest Common Ancestor of a BST', 'Medium', 'Trees, Recursion', 63.9, 'Given a binary search tree and two of its nodes p and q, find their lowest common ancestor - the deepest node that has both p and q among its descendants.', '2 <= number of nodes <= 10^5', 1000, 256, 1, 17, 'APPROVED', CURRENT_TIMESTAMP);
 
 INSERT INTO dbo.exercises (id, title, difficulty, topics, acceptance_rate, description, constraints, time_limit_ms, memory_limit_mb, is_custom, author_id, moderation_status, created_at)
 VALUES (78, 'Binary Tree Level Order Traversal', 'Medium', 'Trees, Queues', 48.4, 'Given the root of a binary tree, return the values of its nodes grouped level by level, from left to right.', '0 <= number of nodes <= 2000', 1000, 256, 1, 6, 'APPROVED', CURRENT_TIMESTAMP);
@@ -1377,7 +1398,7 @@ VALUES (99, 17, 10, 'That queue deduplication tip is huge! Marking on pop instea
 INSERT INTO dbo.discussion_replies (id, discussion_id, author_id, content, created_at)
 VALUES (100, 17, 13, 'Also in-place modification of `grid` might not be allowed in production if input is immutable. Always ask the interviewer first.', DATEADD(hour, -25, CURRENT_TIMESTAMP));
 INSERT INTO dbo.discussion_replies (id, discussion_id, author_id, content, created_at)
-VALUES (101, 17, 16, 'Union-Find with path compression and union by rank has nearly O(1) amortized operations via the inverse Ackermann function Î±(N).', DATEADD(hour, -24, CURRENT_TIMESTAMP));
+VALUES (101, 17, 16, 'Union-Find with path compression and union by rank has nearly O(1) amortized operations via the inverse Ackermann function alpha(N).', DATEADD(hour, -24, CURRENT_TIMESTAMP));
 INSERT INTO dbo.discussion_replies (id, discussion_id, author_id, content, created_at)
 VALUES (102, 17, 21, 'Outstanding comparison Ryan. Covering DFS, BFS, and DSU tradeoffs shows broad algorithmic maturity.', DATEADD(hour, -23, CURRENT_TIMESTAMP));
 INSERT INTO dbo.discussion_replies (id, discussion_id, author_id, content, created_at)

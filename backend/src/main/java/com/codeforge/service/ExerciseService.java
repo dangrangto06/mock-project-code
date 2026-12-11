@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
@@ -50,6 +51,9 @@ public class ExerciseService {
 
     /** Repository for managing user exercise bookmarks. */
     private final SavedExerciseRepository savedExerciseRepository;
+
+    /** Broadcaster for real-time moderation events. */
+    private final ModerationEventService moderationEventService;
 
     // ── Query ─────────────────────────────────────────────────────────────────
 
@@ -189,6 +193,14 @@ public class ExerciseService {
         }
 
         Exercise saved = exerciseRepository.save(exercise);
+        if ("PENDING".equalsIgnoreCase(saved.getModerationStatus())) {
+            moderationEventService.notifyAdminModeration("PROBLEM_SUBMITTED", Map.of(
+                    "id", saved.getId(),
+                    "title", saved.getTitle() != null ? saved.getTitle() : "",
+                    "difficulty", saved.getDifficulty() != null ? saved.getDifficulty() : "Medium",
+                    "author", (author != null && author.getUsername() != null) ? author.getUsername() : "Anonymous"
+            ));
+        }
         return toDto(saved, author);
     }
 

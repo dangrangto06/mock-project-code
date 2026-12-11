@@ -4,10 +4,13 @@ import com.codeforge.dto.AdminDto;
 import com.codeforge.dto.FeedbackDto;
 import com.codeforge.service.AdminService;
 import com.codeforge.service.FeedbackService;
+import com.codeforge.service.ModerationEventService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 import java.util.Map;
@@ -24,6 +27,7 @@ public class AdminController {
 
     private final AdminService adminService;
     private final FeedbackService feedbackService;
+    private final ModerationEventService moderationEventService;
 
     /**
      * Retrieves aggregated administrative statistics.
@@ -39,6 +43,14 @@ public class AdminController {
     @GetMapping("/moderation")
     public ResponseEntity<AdminDto.ModerationQueueResponse> getModerationQueue() {
         return ResponseEntity.ok(adminService.getModerationQueue());
+    }
+
+    /**
+     * Live Server-Sent Events (SSE) stream pushing moderation updates to Admins in real time.
+     */
+    @GetMapping(value = "/moderation/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
+    public SseEmitter streamModerationEvents() {
+        return moderationEventService.subscribeAdmin();
     }
 
     /**
