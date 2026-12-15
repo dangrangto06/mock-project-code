@@ -3,6 +3,7 @@ package com.codeforge.controller;
 import com.codeforge.dto.DiscussionDto;
 import com.codeforge.service.DiscussionService;
 import com.codeforge.service.ModerationEventService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -41,7 +42,9 @@ public class DiscussionController {
      * Public Server-Sent Events (SSE) stream for live community discussion updates.
      */
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter streamCommunityUpdates() {
+    public SseEmitter streamCommunityUpdates(HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-cache, no-transform");
+        response.setHeader("X-Accel-Buffering", "no");
         return moderationEventService.subscribeCommunity();
     }
 

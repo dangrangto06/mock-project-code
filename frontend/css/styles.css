@@ -302,14 +302,30 @@ body:not(.dark-theme) textarea::placeholder {
   border: 1px solid #fca5a5;
 }
 
-/* Focus mode styles */
+/* Focus mode styles — true fullscreen IDE */
+body.focus-mode {
+  overflow: hidden !important;
+}
+
 body.focus-mode header,
-body.focus-mode .sidebar-container {
+body.focus-mode .sidebar-container,
+body.focus-mode #chatbot-fab,
+body.focus-mode #chatbot-panel {
   display: none !important;
 }
 
+body.focus-mode main {
+  padding: 0 !important;
+  margin: 0 !important;
+  max-width: 100vw !important;
+}
+
 body.focus-mode #page-ide {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
   height: 100vh !important;
+  z-index: 45 !important;
 }
 
 /* ========================================================
@@ -771,4 +787,70 @@ body.dark-theme #discussion-modal #disc-code-box {
 
 body.dark-theme #discussion-modal #disc-code-box label {
   color: #eff1f6 !important;
+}
+/* === Contrast & Readability Polish (Light + Dark Mode) === */
+/* === Contrast & Readability Polish (Light + Dark Mode) === */
+/* Light mode: crisp input text & readable placeholders */
+body:not(.dark-theme) input:not([type="checkbox"]):not([type="radio"]),
+body:not(.dark-theme) select:not(#ide-language-select):not(#compiler-language-select),
+body:not(.dark-theme) textarea:not(#editor-real-input):not(#compiler-code-input) {
+  color: #111827;
+}
+
+body:not(.dark-theme) input::placeholder,
+body:not(.dark-theme) textarea::placeholder {
+  color: #6b7280;
+}
+
+/* Dark mode: brighter secondary text, table headers, inline code, indigo badges, and elevated modals/dropdowns */
+body.dark-theme .text-gray-500,
+body.dark-theme .text-gray-400 {
+  color: #b0b7c3 !important;
+}
+
+body.dark-theme thead th {
+  color: #cbd5e1 !important;
+}
+
+body.dark-theme code {
+  background-color: #35383c !important;
+  color: #f3f4f6 !important;
+  border: 1px solid #484c52 !important;
+  border-radius: 4px;
+  padding: 0.1rem 0.3rem;
+}
+
+body.dark-theme .bg-indigo-50 {
+  background-color: rgba(129, 140, 248, 0.16) !important;
+}
+
+body.dark-theme .text-indigo-700,
+body.dark-theme .text-indigo-600 {
+  color: #a5b4fc !important;
+}
+
+body.dark-theme .border-indigo-200 {
+  border-color: rgba(129, 140, 248, 0.4) !important;
+}
+
+body.dark-theme .bg-emerald-600,
+body.dark-theme .bg-rose-600,
+body.dark-theme .bg-blue-600 {
+  color: #ffffff !important;
+}
+
+body.dark-theme #dropdown-notifications,
+body.dark-theme #dropdown-user,
+body.dark-theme #admin-reject-modal > div,
+body.dark-theme #discussion-modal > div,
+body.dark-theme #create-problem-modal > div {
+  border-color: #44484d !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55) !important;
+}
+
+body.dark-theme .bg-gray-100.text-gray-700,
+body.dark-theme .bg-gray-100.text-gray-600 {
+  background-color: #383b40 !important;
+  color: #e5e7eb !important;
+  border-color: #4b4f56 !important;
 }

@@ -5,6 +5,7 @@ import com.codeforge.dto.FeedbackDto;
 import com.codeforge.service.AdminService;
 import com.codeforge.service.FeedbackService;
 import com.codeforge.service.ModerationEventService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -49,7 +50,9 @@ public class AdminController {
      * Live Server-Sent Events (SSE) stream pushing moderation updates to Admins in real time.
      */
     @GetMapping(value = "/moderation/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter streamModerationEvents() {
+    public SseEmitter streamModerationEvents(HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-cache, no-transform");
+        response.setHeader("X-Accel-Buffering", "no");
         return moderationEventService.subscribeAdmin();
     }
 
@@ -68,8 +71,8 @@ public class AdminController {
     @PostMapping("/problems/{id}/reject")
     public ResponseEntity<Map<String, Object>> rejectProblem(
             @PathVariable Long id,
-            @Valid @RequestBody AdminDto.RejectRequest request) {
-        adminService.rejectProblem(id, request.getReason());
+            @RequestBody(required = false) AdminDto.RejectRequest request) {
+        adminService.rejectProblem(id, request != null ? request.getReason() : "");
         return ResponseEntity.ok(Map.of("success", true, "message", "Problem rejected."));
     }
 
@@ -88,8 +91,8 @@ public class AdminController {
     @PostMapping("/discussions/{id}/reject")
     public ResponseEntity<Map<String, Object>> rejectDiscussion(
             @PathVariable Long id,
-            @Valid @RequestBody AdminDto.RejectRequest request) {
-        adminService.rejectDiscussion(id, request.getReason());
+            @RequestBody(required = false) AdminDto.RejectRequest request) {
+        adminService.rejectDiscussion(id, request != null ? request.getReason() : "");
         return ResponseEntity.ok(Map.of("success", true, "message", "Discussion rejected."));
     }
 

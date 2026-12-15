@@ -1,7 +1,7 @@
 // CodeForge Frontend API Client with auto-fallback to local mock data
 
 window.CodeForgeAPI = (function () {
-  const API_BASE = 'http://localhost:8080/api';
+  const API_BASE = (((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port === '3000') ? 'http://localhost:8080/api' : `${window.location.origin}/api`);
   const TOKEN_KEY = 'codeforge_token';
   let isBackendOnline = false;
   let healthPromise = null;
@@ -15,9 +15,20 @@ window.CodeForgeAPI = (function () {
     return headers;
   }
 
+  async function parseErrorMessage(res, fallbackMsg) {
+    let msg = fallbackMsg || `Server error (${res.status})`;
+    try {
+      const errBody = await res.json();
+      if (errBody && (errBody.message || errBody.error)) {
+        msg = errBody.message || errBody.error;
+      }
+    } catch (_) {}
+    return msg;
+  }
+
   function checkBackend() {
     if (!healthPromise) {
-      healthPromise = fetch(`${API_BASE}/health`, { method: 'GET', signal: AbortSignal.timeout(1500) })
+      healthPromise = fetch(`${API_BASE}/health`, { method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(8000) })
         .then(res => {
           isBackendOnline = res.ok;
           if (isBackendOnline) {
@@ -43,22 +54,37 @@ window.CodeForgeAPI = (function () {
     await checkBackend();
     if (isBackendOnline) {
       try {
-        const res = await fetch(`${API_BASE}/overview`, { headers: getAuthHeaders() });
+        const res = await fetch(`${API_BASE}/overview`, { headers: getAuthHeaders(), cache: 'no-store' });
         if (res.ok) {
           const json = await res.json();
-          // Backend returns the OverviewResponse object directly
           return json;
         }
       } catch (e) {
         console.warn("Failed to fetch overview, using fallback.", e);
       }
     }
+    let fallbackName = 'there';
+    try {
+      const u = JSON.parse(localStorage.getItem('codeforge_user') || sessionStorage.getItem('codeforge_user') || 'null');
+      if (u && (u.fullName || u.username)) fallbackName = (u.fullName || u.username).split(' ')[0];
+    } catch (_) {}
     return {
-      user: CodeForgeData.currentUser,
+      user: {
+        name: fallbackName,
+        greetingName: fallbackName,
+        streakDays: 0,
+        solvedCount: 0,
+        solvedWeek: 0,
+        acceptanceRate: '0%',
+        acceptanceDelta: '+0%',
+        practiceTime: '0h',
+        practiceDelta: '+0h'
+      },
       stats: {
-        totalProblems: CodeForgeData.problems.length,
-        solvedCount: CodeForgeData.currentUser.solvedCount
-      }
+        totalProblems: (window.CodeForgeData && Array.isArray(CodeForgeData.problems)) ? CodeForgeData.problems.length : 100,
+        solvedCount: 0
+      },
+      recentActivity: []
     };
   }
 
@@ -69,7 +95,7 @@ window.CodeForgeAPI = (function () {
       try {
         const queryObj = typeof params === 'string' ? { tab: params } : (params || {});
         const query = new URLSearchParams(queryObj).toString();
-        const res = await fetch(`${API_BASE}/problems?${query}`, { headers: getAuthHeaders() });
+        const res = await fetch(`${API_BASE}/problems?${query}`, { headers: getAuthHeaders(), cache: 'no-store' });
         if (res.ok) {
           const json = await res.json();
           return json;
@@ -78,7 +104,11 @@ window.CodeForgeAPI = (function () {
         console.warn("Failed to fetch problems from API, using fallback.", e);
       }
     }
-    return CodeForgeData.problems;
+    const requestedTab = typeof params === 'string' ? params : (params && params.tab ? params.tab : 'all');
+    const fallbackList = (window.CodeForgeData && Array.isArray(window.CodeForgeData.problems)) ? window.CodeForgeData.problems : [];
+    if (requestedTab === 'my') return fallbackList.filter(p => !!p.isMine);
+    if (requestedTab === 'saved') return fallbackList.filter(p => !!p.saved);
+    return fallbackList;
   }
 
   // Run code against test cases
@@ -130,7 +160,7 @@ window.CodeForgeAPI = (function () {
       statusId: 13,
       status: "Backend Offline",
       stdout: "",
-      stderr: "Backend server at http://localhost:8080 is offline. Start Spring Boot backend to compile and run code via Judge0 CE.",
+      stderr: `Backend server at ${API_BASE} is offline. Please try again in a moment.`,
       compileOutput: "",
       runtime: "0 ms",
       memory: "0.0 MB",
@@ -319,7 +349,7 @@ window.CodeForgeAPI = (function () {
     await checkBackend();
     if (isBackendOnline && isAuthenticated()) {
       try {
-        const res = await fetch(`${API_BASE}/notes`, { headers: getAuthHeaders() });
+        const res = await fetch(`${API_BASE}/notes`, { headers: getAuthHeaders(), cache: 'no-store' });
         if (res.ok) {
           return await res.json();
         }
@@ -327,11 +357,14 @@ window.CodeForgeAPI = (function () {
         console.warn("Failed to fetch notes from API, using fallback.", e);
       }
     }
+    if (isAuthenticated()) {
+      return [];
+    }
     const stored = localStorage.getItem('codeforge_notes');
     if (stored) {
       try { return JSON.parse(stored); } catch (_) {}
     }
-    return (window.CodeForgeData && window.CodeForgeData.initialNotes) ? [...window.CodeForgeData.initialNotes] : [];
+    return [];
   }
 
   async function createNote(payload) {
@@ -399,7 +432,7 @@ window.CodeForgeAPI = (function () {
         const url = category && category !== 'all'
           ? `${API_BASE}/discussions?category=${encodeURIComponent(category)}`
           : `${API_BASE}/discussions`;
-        const res = await fetch(url, { headers: getAuthHeaders() });
+        const res = await fetch(url, { headers: getAuthHeaders(), cache: 'no-store' });
         if (res.ok) {
           return await res.json();
         }
@@ -538,7 +571,7 @@ window.CodeForgeAPI = (function () {
     await checkBackend();
     if (isBackendOnline && isAuthenticated()) {
       try {
-        const res = await fetch(`${API_BASE}/admin/stats`, { headers: getAuthHeaders() });
+        const res = await fetch(`${API_BASE}/admin/stats`, { headers: getAuthHeaders(), cache: 'no-store' });
         if (res.ok) return await res.json();
       } catch (e) {
         console.warn("Failed to fetch admin stats:", e);
@@ -551,7 +584,7 @@ window.CodeForgeAPI = (function () {
     await checkBackend();
     if (isBackendOnline && isAuthenticated()) {
       try {
-        const res = await fetch(`${API_BASE}/admin/moderation`, { headers: getAuthHeaders() });
+        const res = await fetch(`${API_BASE}/admin/moderation`, { headers: getAuthHeaders(), cache: 'no-store' });
         if (res.ok) return await res.json();
       } catch (e) {
         console.warn("Failed to fetch moderation queue:", e);
@@ -560,118 +593,51 @@ window.CodeForgeAPI = (function () {
     return { pendingProblems: [], pendingDiscussions: [] };
   }
 
-  async function approveProblem(id) {
+  async function adminMutate(path, method, bodyObj, fallbackMsg) {
     await checkBackend();
-    if (isBackendOnline && isAuthenticated()) {
-      try {
-        const res = await fetch(`${API_BASE}/admin/problems/${id}/approve`, {
-          method: 'POST',
-          headers: getAuthHeaders()
-        });
-        if (res.ok) return await res.json();
-      } catch (e) {
-        console.warn("Failed to approve problem:", e);
-      }
+    if (!isBackendOnline) {
+      throw new Error('Backend server is unreachable. Please try again.');
     }
-    return null;
+    if (!isAuthenticated()) {
+      throw new Error('Admin authentication required. Please sign in again.');
+    }
+    const opts = { method, headers: getAuthHeaders() };
+    if (bodyObj !== undefined) {
+      opts.body = JSON.stringify(bodyObj);
+    }
+    const res = await fetch(`${API_BASE}${path}`, opts);
+    if (res.ok) {
+      return await res.json().catch(() => ({ success: true }));
+    }
+    throw new Error(await parseErrorMessage(res, fallbackMsg));
+  }
+
+  async function approveProblem(id) {
+    return adminMutate(`/admin/problems/${id}/approve`, 'POST', undefined, 'Failed to approve problem');
   }
 
   async function rejectProblem(id, reason) {
-    await checkBackend();
-    if (isBackendOnline && isAuthenticated()) {
-      try {
-        const res = await fetch(`${API_BASE}/admin/problems/${id}/reject`, {
-          method: 'POST',
-          headers: getAuthHeaders(),
-          body: JSON.stringify({ reason })
-        });
-        if (res.ok) return await res.json();
-      } catch (e) {
-        console.warn("Failed to reject problem:", e);
-      }
-    }
-    return null;
+    return adminMutate(`/admin/problems/${id}/reject`, 'POST', { reason }, 'Failed to reject problem');
   }
 
   async function approveDiscussion(id) {
-    await checkBackend();
-    if (isBackendOnline && isAuthenticated()) {
-      try {
-        const res = await fetch(`${API_BASE}/admin/discussions/${id}/approve`, {
-          method: 'POST',
-          headers: getAuthHeaders()
-        });
-        if (res.ok) return await res.json();
-      } catch (e) {
-        console.warn("Failed to approve discussion:", e);
-      }
-    }
-    return null;
+    return adminMutate(`/admin/discussions/${id}/approve`, 'POST', undefined, 'Failed to approve discussion');
   }
 
   async function rejectDiscussion(id, reason) {
-    await checkBackend();
-    if (isBackendOnline && isAuthenticated()) {
-      try {
-        const res = await fetch(`${API_BASE}/admin/discussions/${id}/reject`, {
-          method: 'POST',
-          headers: getAuthHeaders(),
-          body: JSON.stringify({ reason })
-        });
-        if (res.ok) return await res.json();
-      } catch (e) {
-        console.warn("Failed to reject discussion:", e);
-      }
-    }
-    return null;
+    return adminMutate(`/admin/discussions/${id}/reject`, 'POST', { reason }, 'Failed to reject discussion');
   }
 
   async function deleteDiscussion(id) {
-    await checkBackend();
-    if (isBackendOnline && isAuthenticated()) {
-      try {
-        const res = await fetch(`${API_BASE}/admin/discussions/${id}`, {
-          method: 'DELETE',
-          headers: getAuthHeaders()
-        });
-        if (res.ok) return await res.json();
-      } catch (e) {
-        console.warn("Failed to delete discussion:", e);
-      }
-    }
-    return null;
+    return adminMutate(`/admin/discussions/${id}`, 'DELETE', undefined, 'Failed to delete discussion');
   }
 
   async function dismissReport(id) {
-    await checkBackend();
-    if (isBackendOnline && isAuthenticated()) {
-      try {
-        const res = await fetch(`${API_BASE}/admin/reports/${id}/dismiss`, {
-          method: 'POST',
-          headers: getAuthHeaders()
-        });
-        if (res.ok) return await res.json();
-      } catch (e) {
-        console.warn("Failed to dismiss report:", e);
-      }
-    }
-    return null;
+    return adminMutate(`/admin/reports/${id}/dismiss`, 'POST', undefined, 'Failed to dismiss report');
   }
 
   async function deleteReportedItem(id) {
-    await checkBackend();
-    if (isBackendOnline && isAuthenticated()) {
-      try {
-        const res = await fetch(`${API_BASE}/admin/reports/${id}/delete`, {
-          method: 'POST',
-          headers: getAuthHeaders()
-        });
-        if (res.ok) return await res.json();
-      } catch (e) {
-        console.warn("Failed to delete reported item:", e);
-      }
-    }
-    return null;
+    return adminMutate(`/admin/reports/${id}/delete`, 'POST', undefined, 'Failed to delete reported item');
   }
 
   async function getAdminUsers() {
@@ -796,7 +762,7 @@ window.CodeForgeAPI = (function () {
     await checkBackend();
     if (isBackendOnline) {
       try {
-        const res = await fetch(`${API_BASE}/admin/feedbacks`, { headers: getAuthHeaders() });
+        const res = await fetch(`${API_BASE}/admin/feedbacks`, { headers: getAuthHeaders(), cache: 'no-store' });
         if (res.ok) return await res.json();
       } catch (e) {
         console.warn("Failed to fetch feedbacks from admin API, using fallback.", e);

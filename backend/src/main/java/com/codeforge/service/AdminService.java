@@ -12,7 +12,10 @@ import com.codeforge.exception.ApiException;
 import com.codeforge.repository.CommunityReportRepository;
 import com.codeforge.repository.DiscussionReplyRepository;
 import com.codeforge.repository.DiscussionRepository;
+import com.codeforge.repository.DiscussionReplyUpvoteRepository;
+import com.codeforge.repository.DiscussionUpvoteRepository;
 import com.codeforge.repository.ExerciseRepository;
+import com.codeforge.repository.SavedExerciseRepository;
 import com.codeforge.repository.PageVisitLogRepository;
 import com.codeforge.repository.SubmissionRepository;
 import com.codeforge.repository.UserLoginLogRepository;
@@ -25,6 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -40,8 +44,11 @@ public class AdminService {
 
         private final UserRepository userRepository;
         private final ExerciseRepository exerciseRepository;
+        private final SavedExerciseRepository savedExerciseRepository;
         private final DiscussionRepository discussionRepository;
         private final DiscussionReplyRepository discussionReplyRepository;
+        private final DiscussionUpvoteRepository discussionUpvoteRepository;
+        private final DiscussionReplyUpvoteRepository discussionReplyUpvoteRepository;
         private final CommunityReportRepository communityReportRepository;
         private final SubmissionRepository submissionRepository;
         private final com.codeforge.repository.FeedbackRepository feedbackRepository;
@@ -119,11 +126,16 @@ public class AdminService {
                 exercise.setModerationStatus("APPROVED");
                 exercise.setRejectionReason(null);
                 exerciseRepository.save(exercise);
+                exerciseRepository.flush();
 
-                moderationEventService.notifyAdminModeration("PROBLEM_APPROVED", Map.of(
-                                "id", exercise.getId(),
-                                "title", exercise.getTitle() != null ? exercise.getTitle() : ""
-                ));
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("id", exercise.getId());
+                payload.put("title", exercise.getTitle() != null ? exercise.getTitle() : "");
+                if (exercise.getAuthor() != null) {
+                        payload.put("authorId", exercise.getAuthor().getId());
+                }
+                moderationEventService.notifyAdminModeration("PROBLEM_APPROVED", payload);
+                moderationEventService.notifyCommunityUpdate("PROBLEM_APPROVED", payload);
         }
 
         /**
@@ -134,14 +146,29 @@ public class AdminService {
                 Exercise exercise = exerciseRepository.findById(id)
                                 .orElseThrow(() -> ApiException.notFound("Problem not found: " + id));
 
-                exercise.setModerationStatus("REJECTED");
-                exercise.setRejectionReason(reason != null ? reason.trim() : "Does not meet guidelines.");
-                exerciseRepository.save(exercise);
+                String title = exercise.getTitle() != null ? exercise.getTitle() : "";
+                Long authorId = exercise.getAuthor() != null ? exercise.getAuthor().getId() : null;
+                String authorUsername = (exercise.getAuthor() != null && exercise.getAuthor().getUsername() != null)
+                                ? exercise.getAuthor().getUsername() : "";
 
-                moderationEventService.notifyAdminModeration("PROBLEM_REJECTED", Map.of(
-                                "id", exercise.getId(),
-                                "title", exercise.getTitle() != null ? exercise.getTitle() : ""
-                ));
+                // Permanently remove rejected pending problem (matching Discussion Reject/Remove behavior)
+                savedExerciseRepository.deleteByExerciseId(id);
+                submissionRepository.deleteByExerciseId(id);
+                exerciseRepository.delete(exercise);
+                exerciseRepository.flush();
+
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("id", id);
+                payload.put("title", title);
+                payload.put("reason", reason != null ? reason.trim() : "");
+                if (authorId != null) {
+                        payload.put("authorId", authorId);
+                }
+                if (!authorUsername.isEmpty()) {
+                        payload.put("authorUsername", authorUsername);
+                }
+                moderationEventService.notifyAdminModeration("PROBLEM_REJECTED", payload);
+                moderationEventService.notifyCommunityUpdate("PROBLEM_REJECTED", payload);
         }
 
         /**
@@ -216,6 +243,13 @@ public class AdminService {
                 String normalizedRole = "Admin".equalsIgnoreCase(role) ? "Admin" : "Learner";
                 user.setRole(normalizedRole);
                 userRepository.save(user);
+
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("userId", user.getId());
+                payload.put("username", user.getUsername() != null ? user.getUsername() : "");
+                payload.put("role", normalizedRole);
+                moderationEventService.notifyAdminModeration("USER_ROLE_UPDATED", payload);
+                moderationEventService.notifyCommunityUpdate("USER_ROLE_UPDATED", payload);
         }
 
         private AdminDto.PendingProblemDto toPendingProblemDto(Exercise e) {
@@ -333,18 +367,23 @@ public class AdminService {
                         discussionRepository.findById(targetId).ifPresent(disc -> {
                                 if (disc.getReplies() != null) {
                                         for (DiscussionReply rep : disc.getReplies()) {
+                                                discussionReplyUpvoteRepository.deleteByReplyId(rep.getId());
                                                 communityReportRepository.deleteByReportTypeAndTargetId("REPLY", rep.getId());
                                         }
                                 }
+                                discussionUpvoteRepository.deleteByDiscussionId(disc.getId());
                                 discussionRepository.delete(disc);
+                                discussionRepository.flush();
                         });
                         communityReportRepository.deleteByReportTypeAndTargetId("DISCUSSION", targetId);
                 } else if ("REPLY".equalsIgnoreCase(type)) {
                         discussionReplyRepository.findById(targetId).ifPresent(rep -> {
+                                discussionReplyUpvoteRepository.deleteByReplyId(rep.getId());
                                 if (rep.getDiscussion() != null && rep.getDiscussion().getReplies() != null) {
                                         rep.getDiscussion().getReplies().remove(rep);
                                 }
                                 discussionReplyRepository.delete(rep);
+                                discussionReplyRepository.flush();
                         });
                         communityReportRepository.deleteByReportTypeAndTargetId("REPLY", targetId);
                 }
@@ -369,19 +408,30 @@ public class AdminService {
                 Discussion discussion = discussionRepository.findById(id)
                                 .orElseThrow(() -> ApiException.notFound("Discussion not found: " + id));
                 String title = discussion.getTitle() != null ? discussion.getTitle() : "";
+                Long authorId = discussion.getAuthor() != null ? discussion.getAuthor().getId() : null;
+                String authorUsername = (discussion.getAuthor() != null && discussion.getAuthor().getUsername() != null)
+                                ? discussion.getAuthor().getUsername() : "";
                 if (discussion.getReplies() != null) {
                         for (DiscussionReply rep : discussion.getReplies()) {
+                                discussionReplyUpvoteRepository.deleteByReplyId(rep.getId());
                                 communityReportRepository.deleteByReportTypeAndTargetId("REPLY", rep.getId());
                         }
                 }
+                discussionUpvoteRepository.deleteByDiscussionId(id);
                 communityReportRepository.deleteByReportTypeAndTargetId("DISCUSSION", id);
                 discussionRepository.delete(discussion);
+                discussionRepository.flush();
 
-                Map<String, Object> payload = Map.of(
-                                "id", id,
-                                "title", title,
-                                "status", "DELETED"
-                );
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("id", id);
+                payload.put("title", title);
+                payload.put("status", "DELETED");
+                if (authorId != null) {
+                        payload.put("authorId", authorId);
+                }
+                if (!authorUsername.isEmpty()) {
+                        payload.put("authorUsername", authorUsername);
+                }
                 moderationEventService.notifyAdminModeration("DISCUSSION_DELETED", payload);
                 moderationEventService.notifyCommunityUpdate("DISCUSSION_DELETED", payload);
         }

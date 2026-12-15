@@ -78,6 +78,15 @@ public class ExerciseService {
      *                   anonymous.
      * @return List of matching {@link ExerciseDto} objects.
      */
+    private User resolveUser(String username) {
+        if (username == null || username.isBlank() || "anonymousUser".equalsIgnoreCase(username)) {
+            return null;
+        }
+        return userRepository.findByUsername(username)
+                .or(() -> userRepository.findByEmail(username))
+                .orElse(null);
+    }
+
     public List<ExerciseDto> getAll(String search, String difficulty, String topic,
             String tab, String username) {
         // Query exercises using dynamic search criteria
@@ -88,7 +97,7 @@ public class ExerciseService {
                 (topic != null && !topic.isBlank() && !"all".equalsIgnoreCase(topic)) ? topic : null);
 
         // Fetch user entity if authenticated to evaluate problem progress status
-        User user = username != null ? userRepository.findByUsername(username).orElse(null) : null;
+        User user = resolveUser(username);
 
         if ("my".equalsIgnoreCase(tab)) {
             if (user == null) {
@@ -133,7 +142,7 @@ public class ExerciseService {
      *         not found.
      */
     public Optional<ExerciseDto> getById(Long id, String username) {
-        User user = username != null ? userRepository.findByUsername(username).orElse(null) : null;
+        User user = resolveUser(username);
         return exerciseRepository.findById(id).map(e -> toDto(e, user));
     }
 
@@ -149,7 +158,7 @@ public class ExerciseService {
         if (all.isEmpty())
             return null;
         int idx = (int) (Math.random() * all.size());
-        User user = username != null ? userRepository.findByUsername(username).orElse(null) : null;
+        User user = resolveUser(username);
         return toDto(all.get(idx), user);
     }
 
@@ -283,8 +292,10 @@ public class ExerciseService {
      */
     @Transactional
     public boolean toggleBookmark(Long exerciseId, String username) {
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> ApiException.unauthorized("User not found: " + username));
+        User user = resolveUser(username);
+        if (user == null) {
+            throw ApiException.unauthorized("User not found: " + username);
+        }
         Exercise exercise = exerciseRepository.findById(exerciseId)
                 .orElseThrow(() -> ApiException.notFound("Exercise not found: " + exerciseId));
 
@@ -315,7 +326,7 @@ public class ExerciseService {
     public List<SubmissionDto> getSubmissions(Long exerciseId, String username) {
         if (username == null)
             return List.of();
-        User user = userRepository.findByUsername(username).orElse(null);
+        User user = resolveUser(username);
         if (user == null)
             return List.of();
 

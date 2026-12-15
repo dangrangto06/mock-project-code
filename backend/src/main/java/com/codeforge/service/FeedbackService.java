@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -25,6 +26,7 @@ public class FeedbackService {
     private final FeedbackRepository feedbackRepository;
     private final UserRepository userRepository;
     private final EmailService emailService;
+    private final ModerationEventService moderationEventService;
 
     /**
      * Resolves authenticated user entity from the Spring Security principal.
@@ -73,6 +75,12 @@ public class FeedbackService {
             log.warn("Failed to dispatch feedback confirmation email: {}", e.getMessage());
         }
 
+        moderationEventService.notifyAdminModeration("FEEDBACK_SUBMITTED", Map.of(
+                "id", saved.getId(),
+                "subject", saved.getSubject() != null ? saved.getSubject() : "General Feedback",
+                "author", saved.getName() != null ? saved.getName() : "Anonymous"
+        ));
+
         return toDto(saved);
     }
 
@@ -95,7 +103,12 @@ public class FeedbackService {
         Feedback feedback = feedbackRepository.findById(id)
                 .orElseThrow(() -> new ApiException(404, "Feedback not found with ID: " + id));
         feedback.setStatus(status.toUpperCase());
-        return toDto(feedbackRepository.save(feedback));
+        Feedback updated = feedbackRepository.save(feedback);
+        moderationEventService.notifyAdminModeration("FEEDBACK_UPDATED", Map.of(
+                "id", updated.getId(),
+                "status", updated.getStatus()
+        ));
+        return toDto(updated);
     }
 
     /**
@@ -107,6 +120,7 @@ public class FeedbackService {
                 .orElseThrow(() -> new ApiException(404, "Feedback not found with ID: " + id));
         feedbackRepository.delete(feedback);
         log.info("Deleted feedback ID {}", id);
+        moderationEventService.notifyAdminModeration("FEEDBACK_DELETED", Map.of("id", id));
     }
 
     /**

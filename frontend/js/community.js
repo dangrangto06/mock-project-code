@@ -3,7 +3,7 @@
 
 window.CodeForgeCommunity = (function () {
   const STORAGE_KEY = 'codeforge_discussions';
-  const COMMUNITY_STREAM_URL = 'http://localhost:8080/api/discussions/stream';
+  const COMMUNITY_STREAM_URL = `${(((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port === '3000') ? 'http://localhost:8080/api' : `${window.location.origin}/api`)}/discussions/stream`;
   let posts = [];
   let activeCategory = 'all';
   let searchQuery = '';
@@ -233,7 +233,41 @@ window.CodeForgeCommunity = (function () {
       return;
     }
 
-    communityStream.addEventListener('community-update', () => {
+    communityStream.addEventListener('community-update', (event) => {
+      let payload = {};
+      try {
+        payload = event && event.data ? JSON.parse(event.data) : {};
+      } catch (_) {}
+
+      // Broadcast live update to other modules (Problems, Role, etc.)
+      try {
+        window.dispatchEvent(new CustomEvent('codeforge:live-update', { detail: payload }));
+      } catch (_) {}
+
+      const evtType = String(payload.eventType || '');
+      if (evtType.startsWith('PROBLEM_') || evtType === 'USER_ROLE_UPDATED') {
+        return;
+      }
+
+      // Immediately prune deleted discussions from memory & localStorage cache
+      const deletedId = payload.eventType === 'DISCUSSION_DELETED'
+        ? payload.id
+        : (payload.eventType === 'CONTENT_REMOVED' && payload.reportType === 'DISCUSSION' ? payload.targetId : null);
+
+      if (deletedId !== null && deletedId !== undefined) {
+        const prevLen = posts.length;
+        posts = posts.filter(p => String(p.id) !== String(deletedId));
+        if (posts.length !== prevLen) {
+          saveDiscussionsToStorage();
+          if (currentViewingPostId !== null && String(currentViewingPostId) === String(deletedId)) {
+            closeViewModal();
+          }
+          if (isCommunityViewActive()) {
+            renderDiscussions();
+          }
+        }
+      }
+
       if (isCommunityViewActive()) {
         pendingSilentRefresh = false;
         loadDiscussions();
@@ -1188,9 +1222,8 @@ window.CodeForgeCommunity = (function () {
       }
     } catch (err) {
       console.error('Failed to submit report:', err);
-      closeReportModal();
       if (window.CodeForgeApp) {
-        CodeForgeApp.showToast('Report submitted successfully.', 'info');
+        CodeForgeApp.showToast('Failed to submit report: ' + (err.message || 'Please try again.'), 'warn');
       }
     }
   }

@@ -47,7 +47,7 @@ window.CodeForgeNotes = (function () {
     try {
       if (window.CodeForgeAPI && CodeForgeAPI.isAuthenticated()) {
         const fetched = await CodeForgeAPI.getNotes();
-        if (Array.isArray(fetched) && fetched.length > 0) {
+        if (Array.isArray(fetched)) {
           notes = fetched;
           saveNotesToStorage();
           renderNotes();
@@ -59,12 +59,12 @@ window.CodeForgeNotes = (function () {
       if (stored) {
         notes = JSON.parse(stored);
       } else {
-        notes = (window.CodeForgeData && window.CodeForgeData.initialNotes) ? [...window.CodeForgeData.initialNotes] : [];
+        notes = [];
         saveNotesToStorage();
       }
     } catch (err) {
       console.warn('Failed to load notes from localStorage or API:', err);
-      notes = (window.CodeForgeData && window.CodeForgeData.initialNotes) ? [...window.CodeForgeData.initialNotes] : [];
+      notes = [];
     }
     renderNotes();
     updateSidebarCount();
