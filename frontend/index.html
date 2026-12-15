@@ -110,7 +110,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
               </svg>
-              <span id="header-streak-text">7-day streak</span>
+              <span id="header-streak-text">0-day streak</span>
             </div>
 
             <!-- Notification Bell & Dropdown -->
@@ -306,8 +306,6 @@
                 </svg>
                 <span>My problems</span>
               </div>
-              <span id="sb-my-problems-count"
-                class="px-1.5 py-0.5 text-[11px] font-medium bg-gray-100 text-gray-600 rounded">1</span>
             </button>
             <button id="sb-notes"
               class="sidebar-nav-item w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition text-left">
@@ -319,8 +317,6 @@
                 </svg>
                 <span>Notes</span>
               </div>
-              <span id="sb-notes-count"
-                class="px-1.5 py-0.5 text-[11px] font-medium bg-emerald-50 text-emerald-800 rounded">4</span>
             </button>
             <button id="sb-community"
               class="sidebar-nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100 hover:text-gray-900 transition text-left">
@@ -846,7 +842,7 @@
               <button id="tab-filter-my"
                 class="px-3 py-2 text-sm text-gray-500 hover:text-gray-800 font-normal border-b-2 border-transparent transition flex items-center gap-1.5">
                 <span>My problems</span>
-                <span id="tab-count-my" class="px-1.5 py-0.2 rounded text-[11px] bg-gray-100 text-gray-600">1</span>
+                <span id="tab-count-my" class="px-1.5 py-0.2 rounded text-[11px] bg-gray-100 text-gray-600">0</span>
               </button>
             </div>
             <div class="text-xs text-gray-400 hidden sm:block">
@@ -864,10 +860,7 @@
                 <line x1="21" y1="21" x2="16.65" y2="16.65" stroke-width="2"></line>
               </svg>
               <input id="library-search-input" type="text" placeholder="Search by title, topic, or problem ID"
-                class="w-full pl-9 pr-12 py-2 text-xs rounded-lg border border-[#d1d9d4] bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 shadow-xs">
-              <span
-                class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-mono text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded border border-gray-200">⌘
-                K</span>
+                class="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-[#d1d9d4] bg-white focus:outline-none focus:ring-1 focus:ring-emerald-500 focus:border-emerald-500 shadow-xs">
             </div>
 
             <!-- Dropdown: Difficulty -->
@@ -1168,13 +1161,6 @@
               class="border-b border-gray-200 px-4 flex items-center gap-6 pt-2 text-xs font-medium text-gray-500 flex-shrink-0">
               <button id="ide-tab-description"
                 class="pb-2.5 border-b-2 border-emerald-600 text-emerald-800 font-semibold cursor-pointer">Description</button>
-              <button id="ide-tab-editorial"
-                class="pb-2.5 border-b-2 border-transparent hover:text-gray-800 cursor-pointer">Editorial</button>
-              <button onclick="CodeForgeApp.navigate('community')"
-                class="pb-2.5 border-b-2 border-transparent hover:text-gray-800 transition">Community &amp;
-                Solutions</button>
-              <button onclick="CodeForgeApp.navigate('notes')"
-                class="pb-2.5 border-b-2 border-transparent hover:text-gray-800 transition">My Notes</button>
               <button id="ide-tab-submissions"
                 class="pb-2.5 border-b-2 border-transparent hover:text-gray-800 cursor-pointer">Submissions</button>
             </div>
@@ -2875,9 +2861,9 @@ Return the answer in any order.
             </div>
             <div class="space-y-1.5">
               <label class="block text-xs font-bold text-gray-700">Rejection Reason <span
-                  class="text-rose-500">*</span></label>
+                  class="text-gray-400 font-normal">(optional)</span></label>
               <textarea id="admin-reject-reason-input" rows="4"
-                placeholder="Explain clearly why this submission is rejected so the author can improve it..."
+                placeholder="Optional: explain why this submission is rejected..."
                 class="w-full p-3 text-xs rounded-lg border border-[#d1d9d4] focus:outline-none focus:ring-1 focus:ring-rose-500 text-gray-800"></textarea>
               <p class="text-[11px] text-gray-400">The author will be able to see this reason in their submission
                 library or discussion view.</p>

@@ -104,7 +104,6 @@ public class AdminDto {
     @AllArgsConstructor
     @Builder
     public static class RejectRequest {
-        @NotBlank(message = "Rejection reason is required")
         private String reason;
     }
 

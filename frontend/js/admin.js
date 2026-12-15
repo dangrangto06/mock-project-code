@@ -6,7 +6,7 @@
 (function() {
   'use strict';
 
-  const ADMIN_API_BASE = 'http://localhost:8080/api';
+  const ADMIN_API_BASE = (((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port === '3000') ? 'http://localhost:8080/api' : `${window.location.origin}/api`);
 
   let stats = null;
   let pendingProblems = [];
@@ -239,10 +239,13 @@
         payload = event && event.data ? JSON.parse(event.data) : {};
       } catch (_) {}
 
-      await Promise.all([loadStats(), loadModerationQueue()]);
+      const type = payload.eventType || '';
+      const tasks = [loadStats(), loadModerationQueue()];
+      if (type.startsWith('FEEDBACK_')) tasks.push(loadFeedbacks());
+      if (type === 'USER_ROLE_UPDATED') tasks.push(loadUsers());
+      await Promise.all(tasks);
 
       if (window.CodeForgeApp && typeof CodeForgeApp.showToast === 'function') {
-        const type = payload.eventType || '';
         if (type === 'DISCUSSION_SUBMITTED') {
           CodeForgeApp.showToast(
             `New pending discussion from ${payload.author || 'Learner'}: ${payload.title || 'Untitled'}`,
@@ -256,6 +259,11 @@
         } else if (type === 'REPORT_SUBMITTED') {
           CodeForgeApp.showToast(
             `New community report from ${payload.author || 'Learner'}: ${payload.reason || 'Flagged content'}`,
+            'info'
+          );
+        } else if (type === 'FEEDBACK_SUBMITTED') {
+          CodeForgeApp.showToast(
+            `New feedback from ${payload.author || 'Learner'}: ${payload.subject || 'General Feedback'}`,
             'info'
           );
         }
@@ -783,10 +791,6 @@
     if (!currentRejectTarget) return;
     const reasonInput = document.getElementById('admin-reject-reason-input');
     const reason = (reasonInput ? reasonInput.value : '').trim();
-    if (!reason) {
-      if (window.CodeForgeApp) CodeForgeApp.showToast('Please provide a reason for rejection.', 'warn');
-      return;
-    }
 
     const { type, id } = currentRejectTarget;
     try {
@@ -859,7 +863,10 @@
   async function loadFeedbacks() {
     if (!window.CodeForgeAPI || !CodeForgeAPI.getAdminFeedbacks) return;
     try {
-      feedbacksList = await CodeForgeAPI.getAdminFeedbacks();
+      const fetched = await CodeForgeAPI.getAdminFeedbacks();
+      feedbacksList = Array.isArray(fetched) ? fetched : [];
+      const fbBadge = document.getElementById('tab-admin-feedbacks-count');
+      if (fbBadge) fbBadge.textContent = feedbacksList.length;
       renderFeedbacksTable();
     } catch (err) {
       console.warn('Failed to load feedbacks:', err);

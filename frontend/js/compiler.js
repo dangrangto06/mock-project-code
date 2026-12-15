@@ -715,14 +715,90 @@ fn main() {
         if (linesContainer) linesContainer.scrollTop = textarea.scrollTop;
       });
       textarea.addEventListener('keydown', (e) => {
-        if (e.key === 'Tab') {
-          e.preventDefault();
-          const start = textarea.selectionStart;
-          const end = textarea.selectionEnd;
-          textarea.value = textarea.value.substring(0, start) + '    ' + textarea.value.substring(end);
-          textarea.selectionStart = textarea.selectionEnd = start + 4;
+        const start = textarea.selectionStart;
+        const end = textarea.selectionEnd;
+        const val = textarea.value;
+        const commit = () => {
           saveCodeForLanguage(currentLanguageId, textarea.value);
           renderEditor();
+        };
+
+        if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const beforeCursor = val.substring(lineStart, start);
+          const baseIndent = (beforeCursor.match(/^[ \t]*/) || [''])[0];
+          const prevChar = beforeCursor.trimEnd().slice(-1);
+          const nextChar = val.charAt(end);
+          const isBracketPair =
+            (prevChar === '{' && nextChar === '}') ||
+            (prevChar === '(' && nextChar === ')') ||
+            (prevChar === '[' && nextChar === ']');
+          const opensBlock = prevChar === ':' || prevChar === '{' || prevChar === '(' || prevChar === '[';
+          if (isBracketPair) {
+            const innerIndent = baseIndent + '    ';
+            const insert = '\n' + innerIndent + '\n' + baseIndent;
+            textarea.value = val.substring(0, start) + insert + val.substring(end);
+            textarea.selectionStart = textarea.selectionEnd = start + 1 + innerIndent.length;
+          } else {
+            const nextIndent = opensBlock ? baseIndent + '    ' : baseIndent;
+            const insert = '\n' + nextIndent;
+            textarea.value = val.substring(0, start) + insert + val.substring(end);
+            textarea.selectionStart = textarea.selectionEnd = start + insert.length;
+          }
+          commit();
+          return;
+        }
+
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          if (e.shiftKey) {
+            const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+            const block = val.substring(lineStart, end);
+            const lines = block.split('\n');
+            let removedFirst = 0, totalRemoved = 0;
+            const outdented = lines.map((line, idx) => {
+              const m = line.match(/^( {1,4}|\t)/);
+              if (m) {
+                if (idx === 0) removedFirst = m[0].length;
+                totalRemoved += m[0].length;
+                return line.slice(m[0].length);
+              }
+              return line;
+            }).join('\n');
+            textarea.value = val.substring(0, lineStart) + outdented + val.substring(end);
+            textarea.selectionStart = Math.max(lineStart, start - removedFirst);
+            textarea.selectionEnd = Math.max(textarea.selectionStart, end - totalRemoved);
+          } else {
+            textarea.value = val.substring(0, start) + '    ' + val.substring(end);
+            textarea.selectionStart = textarea.selectionEnd = start + 4;
+          }
+          commit();
+          return;
+        }
+
+        if (e.key === 'Backspace' && start === end && start > 0) {
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const beforeCursor = val.substring(lineStart, start);
+          if (beforeCursor.length >= 4 && /^ +$/.test(beforeCursor)) {
+            const removeCount = beforeCursor.length % 4 === 0 ? 4 : (beforeCursor.length % 4);
+            e.preventDefault();
+            textarea.value = val.substring(0, start - removeCount) + val.substring(end);
+            textarea.selectionStart = textarea.selectionEnd = start - removeCount;
+            commit();
+            return;
+          }
+        }
+
+        if (e.key === '}' && start === end) {
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const beforeCursor = val.substring(lineStart, start);
+          if (/^ {4,}$/.test(beforeCursor)) {
+            e.preventDefault();
+            textarea.value = val.substring(0, start - 4) + '}' + val.substring(end);
+            textarea.selectionStart = textarea.selectionEnd = start - 3;
+            commit();
+          }
         }
       });
     }

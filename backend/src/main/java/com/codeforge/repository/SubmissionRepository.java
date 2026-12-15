@@ -36,6 +36,8 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
      */
     List<Submission> findByExerciseIdOrderBySubmittedAtDesc(Long exerciseId);
 
+    void deleteByExerciseId(Long exerciseId);
+
     /**
      * Retrieves the top 5 most recent submissions for a user to display in the
      * dashboard activity widget.

@@ -819,10 +819,8 @@ window.CodeForgeIDE = (function () {
       });
     }
 
-    // Focus Mode Toggle
-    const toggleFocusMode = () => {
-      document.body.classList.toggle('focus-mode');
-      const isFocus = document.body.classList.contains('focus-mode');
+    // Focus Mode Toggle (True Fullscreen + Hidden Chrome)
+    const updateFocusButtonUI = (isFocus) => {
       const focusBtn = document.getElementById('btn-focus-mode');
       if (focusBtn) {
         focusBtn.innerHTML = isFocus
@@ -830,6 +828,39 @@ window.CodeForgeIDE = (function () {
           : `<svg class="w-4 h-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg> Focus mode`;
       }
     };
+
+    const toggleFocusMode = () => {
+      const entering = !document.body.classList.contains('focus-mode');
+      document.body.classList.toggle('focus-mode', entering);
+      updateFocusButtonUI(entering);
+
+      try {
+        if (entering) {
+          const el = document.documentElement;
+          const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+          if (req && !document.fullscreenElement) {
+            const p = req.call(el);
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+        } else {
+          const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+          if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+            const p = exit.call(document);
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          }
+        }
+      } catch (_) {}
+    };
+
+    const handleFullscreenSync = () => {
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (!isFs && document.body.classList.contains('focus-mode')) {
+        document.body.classList.remove('focus-mode');
+        updateFocusButtonUI(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', handleFullscreenSync);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenSync);
 
     const focusBtn = document.getElementById('btn-focus-mode');
     if (focusBtn) focusBtn.addEventListener('click', toggleFocusMode);
@@ -934,18 +965,115 @@ window.CodeForgeIDE = (function () {
         }
       });
 
-      textarea.addEventListener('keydown', (e) => {
+      const applySmartCodeKeydown = (e, ta, onCommit) => {
+        const start = ta.selectionStart;
+        const end = ta.selectionEnd;
+        const val = ta.value;
+
+        // 1. LeetCode-style Smart Enter (preserve indent, auto-indent after : { ( [, split matching brackets)
+        if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          e.preventDefault();
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const beforeCursor = val.substring(lineStart, start);
+          const baseIndent = (beforeCursor.match(/^[ \t]*/) || [''])[0];
+          const trimmedBefore = beforeCursor.trimEnd();
+          const prevChar = trimmedBefore.slice(-1);
+          const nextChar = val.charAt(end);
+
+          const isBracketPair =
+            (prevChar === '{' && nextChar === '}') ||
+            (prevChar === '(' && nextChar === ')') ||
+            (prevChar === '[' && nextChar === ']');
+
+          const opensBlock = prevChar === ':' || prevChar === '{' || prevChar === '(' || prevChar === '[';
+
+          if (isBracketPair) {
+            const innerIndent = baseIndent + '    ';
+            const insert = '\n' + innerIndent + '\n' + baseIndent;
+            ta.value = val.substring(0, start) + insert + val.substring(end);
+            const newPos = start + 1 + innerIndent.length;
+            ta.selectionStart = ta.selectionEnd = newPos;
+          } else {
+            const nextIndent = opensBlock ? baseIndent + '    ' : baseIndent;
+            const insert = '\n' + nextIndent;
+            ta.value = val.substring(0, start) + insert + val.substring(end);
+            const newPos = start + insert.length;
+            ta.selectionStart = ta.selectionEnd = newPos;
+          }
+          onCommit();
+          return;
+        }
+
+        // 2. Tab / Shift+Tab indentation (single line & multi-line selection)
         if (e.key === 'Tab') {
           e.preventDefault();
-          const start = textarea.selectionStart;
-          const end = textarea.selectionEnd;
-          const val = textarea.value;
-          textarea.value = val.substring(0, start) + '    ' + val.substring(end);
-          textarea.selectionStart = textarea.selectionEnd = start + 4;
+          if (e.shiftKey) {
+            const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+            const selectedBlock = val.substring(lineStart, end);
+            const lines = selectedBlock.split('\n');
+            let removedFirst = 0;
+            let totalRemoved = 0;
+            const outdented = lines.map((line, idx) => {
+              const m = line.match(/^( {1,4}|\t)/);
+              if (m) {
+                if (idx === 0) removedFirst = m[0].length;
+                totalRemoved += m[0].length;
+                return line.slice(m[0].length);
+              }
+              return line;
+            }).join('\n');
+            ta.value = val.substring(0, lineStart) + outdented + val.substring(end);
+            ta.selectionStart = Math.max(lineStart, start - removedFirst);
+            ta.selectionEnd = Math.max(ta.selectionStart, end - totalRemoved);
+          } else if (start !== end && val.substring(start, end).includes('\n')) {
+            const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+            const selectedBlock = val.substring(lineStart, end);
+            const lines = selectedBlock.split('\n');
+            const indented = lines.map(line => '    ' + line).join('\n');
+            ta.value = val.substring(0, lineStart) + indented + val.substring(end);
+            ta.selectionStart = start + 4;
+            ta.selectionEnd = end + 4 * lines.length;
+          } else {
+            ta.value = val.substring(0, start) + '    ' + val.substring(end);
+            ta.selectionStart = ta.selectionEnd = start + 4;
+          }
+          onCommit();
+          return;
+        }
+
+        // 3. Smart Backspace on 4-space indentation
+        if (e.key === 'Backspace' && start === end && start > 0) {
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const beforeCursor = val.substring(lineStart, start);
+          if (beforeCursor.length >= 4 && /^ +$/.test(beforeCursor)) {
+            const removeCount = beforeCursor.length % 4 === 0 ? 4 : (beforeCursor.length % 4);
+            e.preventDefault();
+            ta.value = val.substring(0, start - removeCount) + val.substring(end);
+            ta.selectionStart = ta.selectionEnd = start - removeCount;
+            onCommit();
+            return;
+          }
+        }
+
+        // 4. Auto-dedent closing brace '}' when typed on a whitespace-only line
+        if (e.key === '}' && start === end) {
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const beforeCursor = val.substring(lineStart, start);
+          if (/^ {4,}$/.test(beforeCursor)) {
+            e.preventDefault();
+            ta.value = val.substring(0, start - 4) + '}' + val.substring(end);
+            ta.selectionStart = ta.selectionEnd = start - 3;
+            onCommit();
+          }
+        }
+      };
+
+      textarea.addEventListener('keydown', (e) => {
+        applySmartCodeKeydown(e, textarea, () => {
           const p = getCurrentProblem();
           setActiveCode(p, currentLanguage, textarea.value);
           renderCodeEditor();
-        }
+        });
       });
     }
 

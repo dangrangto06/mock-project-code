@@ -76,7 +76,11 @@ public class OverviewService {
     public OverviewResponse getOverview(String username) {
 
         // Fetch the authenticated user entity from the repository
-        User user = userRepository.findByUsername(username).orElse(null);
+        User user = (username != null && !username.isBlank() && !"anonymousUser".equals(username))
+                ? userRepository.findByUsername(username)
+                        .or(() -> userRepository.findByEmail(username))
+                        .orElse(null)
+                : null;
 
         // Fetch user submissions once for metrics computation
         List<Submission> userSubs = (user != null)

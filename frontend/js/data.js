@@ -5,12 +5,12 @@ window.CodeForgeData = {
     name: "Guest",
     initials: "G",
     greetingName: "there",
-    streakDays: 7,
-    solvedCount: 48,
+    streakDays: 0,
+    solvedCount: 0,
     solvedWeek: 8,
-    acceptanceRate: "76.2%",
-    acceptanceDelta: "+4.1%",
-    practiceTime: "12.5h",
+    acceptanceRate: "0%",
+    acceptanceDelta: "+0%",
+    practiceTime: "0h",
     practiceDelta: "+2.4h",
     weeklyGoalDone: 8,
     weeklyGoalTarget: 10,
@@ -52,12 +52,7 @@ window.CodeForgeData = {
         pct: 11
       }
     ],
-    recentActivity: [
-      { id: 1, title: "Pair Sum", status: "Accepted", runtime: "32 ms", memory: "17.4 MB", date: "Just now" },
-      { id: 106, title: "Valid Anagram", status: "Accepted", runtime: "41 ms", memory: "16.8 MB", date: "Yesterday" },
-      { id: 105, title: "Contains Duplicate", status: "Accepted", runtime: "28 ms", memory: "19.2 MB", date: "2 days ago" },
-      { id: 110, title: "Valid Parentheses", status: "Accepted", runtime: "19 ms", memory: "16.5 MB", date: "4 days ago" }
-    ]
+    recentActivity: []
   },
 
   problems: [
@@ -69,7 +64,7 @@ window.CodeForgeData = {
       acceptance: "78.4%",
       status: "unattempted", // 'solved', 'in-progress', 'unattempted'
       saved: false,
-      isMine: true,
+      isMine: false,
       author: "Alex Morgan",
       updatedDate: "Oct 28, 2026",
       pathInfo: "Arrays & hashing · Step 13 of 20",

@@ -52,7 +52,6 @@ public class Feedback {
     /**
      * Detailed feedback message content.
      */
-    @Lob
     @Column(columnDefinition = "TEXT", nullable = false)
     private String message;
 

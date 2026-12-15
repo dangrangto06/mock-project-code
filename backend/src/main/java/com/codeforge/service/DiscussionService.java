@@ -96,6 +96,18 @@ public class DiscussionService {
         Discussion discussion = discussionRepository.findById(id)
                 .orElseThrow(() -> ApiException.notFound("Discussion not found: " + id));
 
+        boolean isApproved = discussion.getModerationStatus() == null
+                || "APPROVED".equalsIgnoreCase(discussion.getModerationStatus());
+        if (!isApproved) {
+            boolean isAdmin = currentUser != null && currentUser.getRole() != null
+                    && "ADMIN".equalsIgnoreCase(currentUser.getRole());
+            boolean isAuthor = currentUser != null && discussion.getAuthor() != null
+                    && discussion.getAuthor().getId().equals(currentUser.getId());
+            if (!isAdmin && !isAuthor) {
+                throw ApiException.notFound("Discussion not found: " + id);
+            }
+        }
+
         return toDto(discussion, currentUser);
     }
 

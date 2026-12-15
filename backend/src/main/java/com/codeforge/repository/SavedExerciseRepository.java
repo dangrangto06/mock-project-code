@@ -28,6 +28,8 @@ public interface SavedExerciseRepository extends JpaRepository<SavedExercise, Lo
      */
     void deleteByUserIdAndExerciseId(Long userId, Long exerciseId);
 
+    void deleteByExerciseId(Long exerciseId);
+
     /**
      * Retrieves all saved exercise entries bookmarked by a user.
      */

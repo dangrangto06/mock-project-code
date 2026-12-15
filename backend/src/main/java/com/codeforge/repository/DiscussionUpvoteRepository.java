@@ -18,5 +18,7 @@ public interface DiscussionUpvoteRepository extends JpaRepository<DiscussionUpvo
 
     void deleteByDiscussionIdAndUserId(Long discussionId, Long userId);
 
+    void deleteByDiscussionId(Long discussionId);
+
     long countByDiscussionId(Long discussionId);
 }

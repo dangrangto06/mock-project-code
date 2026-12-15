@@ -50,7 +50,6 @@ public class CommunityReport {
     /**
      * Optional additional details provided by the reporter.
      */
-    @Lob
     @Column(columnDefinition = "TEXT")
     private String details;
 
