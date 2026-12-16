@@ -3,7 +3,22 @@
 
 window.CodeForgeCommunity = (function () {
   const STORAGE_KEY = 'codeforge_discussions';
-  const COMMUNITY_STREAM_URL = `${(((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port === '3000') ? 'http://localhost:8080/api' : `${window.location.origin}/api`)}/discussions/stream`;
+  function getApiBase() {
+    if (window.CodeForgeAPI && CodeForgeAPI.API_BASE) {
+      return CodeForgeAPI.API_BASE;
+    }
+    const proto = window.location.protocol;
+    const host = window.location.hostname || 'localhost';
+    const port = window.location.port;
+    if (proto === 'file:' || !window.location.origin || window.location.origin === 'null') {
+      return 'http://localhost:8080/api';
+    }
+    if ((host === 'localhost' || host === '127.0.0.1') && port && port !== '8080') {
+      return `http://${host}:8080/api`;
+    }
+    return `${window.location.origin}/api`;
+  }
+  const COMMUNITY_STREAM_URL = `${getApiBase()}/discussions/stream`;
   let posts = [];
   let activeCategory = 'all';
   let searchQuery = '';
@@ -15,6 +30,9 @@ window.CodeForgeCommunity = (function () {
   let communityStream = null;
   let communityReconnectTimer = null;
   let pendingSilentRefresh = false;
+  let isLoadingDiscussions = false;
+  let inFlightLoadPromise = null;
+  let lastLoadTimestamp = 0;
 
   function escapeHtml(str) {
     if (!str) return '';
@@ -143,28 +161,54 @@ window.CodeForgeCommunity = (function () {
   }
 
   async function loadDiscussions() {
-    try {
-      if (window.CodeForgeAPI) {
-        const fetched = await CodeForgeAPI.getDiscussions('all');
-        if (Array.isArray(fetched)) {
-          posts = fetched;
-          saveDiscussionsToStorage();
-          renderDiscussions();
-          return;
-        }
-      }
-      const stored = localStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        posts = JSON.parse(stored);
-      } else {
-        posts = (window.CodeForgeData && window.CodeForgeData.initialDiscussions) ? [...window.CodeForgeData.initialDiscussions] : [];
-        saveDiscussionsToStorage();
-      }
-    } catch (err) {
-      console.warn('Failed to load discussions from localStorage or API:', err);
-      posts = (window.CodeForgeData && window.CodeForgeData.initialDiscussions) ? [...window.CodeForgeData.initialDiscussions] : [];
+    if (inFlightLoadPromise) {
+      return inFlightLoadPromise;
     }
-    renderDiscussions();
+    isLoadingDiscussions = true;
+    inFlightLoadPromise = (async () => {
+      try {
+        if (window.CodeForgeAPI) {
+          const fetched = await CodeForgeAPI.getDiscussions('all');
+          if (Array.isArray(fetched)) {
+            posts = fetched;
+            lastLoadTimestamp = Date.now();
+            pendingSilentRefresh = false;
+            saveDiscussionsToStorage();
+            isLoadingDiscussions = false;
+            renderDiscussions();
+            refreshOpenModalIfNeeded();
+            return;
+          }
+        }
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          posts = JSON.parse(stored);
+        } else {
+          posts = (window.CodeForgeData && window.CodeForgeData.initialDiscussions) ? [...window.CodeForgeData.initialDiscussions] : [];
+          saveDiscussionsToStorage();
+        }
+      } catch (err) {
+        console.warn('Failed to load discussions from localStorage or API:', err);
+        posts = (window.CodeForgeData && window.CodeForgeData.initialDiscussions) ? [...window.CodeForgeData.initialDiscussions] : [];
+      } finally {
+        isLoadingDiscussions = false;
+        inFlightLoadPromise = null;
+      }
+      renderDiscussions();
+      refreshOpenModalIfNeeded();
+    })();
+    return inFlightLoadPromise;
+  }
+
+  function refreshOpenModalIfNeeded() {
+    if (currentViewingPostId === null || currentViewingPostId === undefined) return;
+    const modal = document.getElementById('discussion-view-modal');
+    if (!modal || modal.classList.contains('hidden')) return;
+    const post = posts.find(p => String(p.id) === String(currentViewingPostId));
+    if (post) {
+      updateModalUpvoteUI(post);
+      renderRepliesList(post);
+    }
   }
 
   function saveDiscussionsToStorage() {
@@ -233,6 +277,16 @@ window.CodeForgeCommunity = (function () {
       return;
     }
 
+    const handleStreamConnected = () => {
+      if (isCommunityViewActive()) {
+        loadDiscussions();
+      } else {
+        pendingSilentRefresh = true;
+      }
+    };
+    communityStream.onopen = handleStreamConnected;
+    communityStream.addEventListener('connected', handleStreamConnected);
+
     communityStream.addEventListener('community-update', (event) => {
       let payload = {};
       try {
@@ -247,6 +301,20 @@ window.CodeForgeCommunity = (function () {
       const evtType = String(payload.eventType || '');
       if (evtType.startsWith('PROBLEM_') || evtType === 'USER_ROLE_UPDATED') {
         return;
+      }
+
+      // Immediately update moderation status in memory & storage cache
+      if ((evtType === 'DISCUSSION_APPROVED' || evtType === 'DISCUSSION_REJECTED') && payload.id !== undefined && payload.id !== null) {
+        const targetPost = posts.find(p => String(p.id) === String(payload.id));
+        if (targetPost) {
+          targetPost.moderationStatus = evtType === 'DISCUSSION_APPROVED' ? 'APPROVED' : 'REJECTED';
+          if (evtType === 'DISCUSSION_APPROVED') {
+            targetPost.rejectionReason = null;
+          } else if (payload.reason) {
+            targetPost.rejectionReason = payload.reason;
+          }
+          saveDiscussionsToStorage();
+        }
       }
 
       // Immediately prune deleted discussions from memory & localStorage cache
@@ -344,6 +412,15 @@ window.CodeForgeCommunity = (function () {
     }
 
     if (filtered.length === 0) {
+      if (isLoadingDiscussions && posts.length === 0) {
+        feed.innerHTML = `
+          <div class="text-center py-16 bg-white rounded-2xl border border-[#e5eae7] p-8 space-y-2">
+            <div class="w-8 h-8 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin mx-auto"></div>
+            <p class="text-xs text-gray-500">Loading community discussions...</p>
+          </div>
+        `;
+        return;
+      }
       feed.innerHTML = `
         <div class="text-center py-16 bg-white rounded-2xl border border-dashed border-gray-300 p-8 space-y-3">
           <div class="w-12 h-12 rounded-full bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center">
@@ -454,7 +531,7 @@ window.CodeForgeCommunity = (function () {
                     Join conversation &rarr;
                   </span>
                 </div>
-                <button type="button" onclick="CodeForgeCommunity.openReportModal('DISCUSSION', '${post.id}', '${escapeHtml(post.title).replace(/'/g, "\\'")}', event)" class="inline-flex items-center gap-1 p-1 text-gray-400 hover:text-rose-600 rounded transition" title="Report this discussion">
+                <button type="button" onclick="CodeForgeCommunity.openReportModal('DISCUSSION', '${post.id}', null, event)" class="inline-flex items-center gap-1 p-1 text-gray-400 hover:text-rose-600 rounded transition" title="Report this discussion">
                   <svg class="w-3.5 h-3.5 text-current" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
                   <span class="text-[10px]">Report</span>
                 </button>
@@ -539,6 +616,7 @@ window.CodeForgeCommunity = (function () {
   }
 
   function openCreateModal() {
+    populateProblemSelect();
     const modal = document.getElementById('discussion-modal');
     const titleInput = document.getElementById('disc-title-input');
     const catSelect = document.getElementById('disc-category-select');
@@ -864,7 +942,7 @@ window.CodeForgeCommunity = (function () {
               </div>
               <div class="flex items-center gap-2">
                 ${acceptBtnHtml}
-                <button type="button" onclick="CodeForgeCommunity.openReportModal('REPLY', '${r.id}', 'comment by ${escapeHtml(r.authorName).replace(/'/g, "\\'")}')" class="text-gray-400 hover:text-rose-600 transition inline-flex items-center gap-1 text-[10px]" title="Report this comment">
+                <button type="button" onclick="CodeForgeCommunity.openReportModal('REPLY', '${r.id}', null, event)" class="text-gray-400 hover:text-rose-600 transition inline-flex items-center gap-1 text-[10px]" title="Report this comment">
                   <svg class="w-3 h-3 text-current" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-4m0 0V5a2 2 0 012-2h6.5l1 1H21l-3 6 3 6h-8.5l-1-1H5a2 2 0 00-2 2zm9-13.5V9"/></svg>
                   <span>Report</span>
                 </button>
@@ -983,7 +1061,8 @@ window.CodeForgeCommunity = (function () {
           const parts = u.fullName.trim().split(/\s+/);
           authorInitials = parts.length > 1 ? (parts[0][0] + parts[parts.length - 1][0]).toUpperCase() : parts[0][0].toUpperCase();
         }
-        if (u.roles && u.roles.includes('ADMIN')) authorRole = 'Admin';
+        if (u.role) authorRole = u.role;
+        else if (u.roles && u.roles.includes('ADMIN')) authorRole = 'Admin';
       }
     } catch (_) {}
 
@@ -1056,6 +1135,19 @@ window.CodeForgeCommunity = (function () {
     eventsBound = true;
 
     window.addEventListener('beforeunload', stopCommunityStream);
+
+    const refreshOnReturn = () => {
+      startCommunityStream();
+      if (isCommunityViewActive() && (Date.now() - lastLoadTimestamp > 1500 || pendingSilentRefresh)) {
+        pendingSilentRefresh = false;
+        loadDiscussions();
+      }
+    };
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshOnReturn();
+    });
+    window.addEventListener('focus', refreshOnReturn);
+    window.addEventListener('pageshow', refreshOnReturn);
 
     // Start Discussion Button
     const btnCreate = document.getElementById('btn-create-discussion');
@@ -1164,7 +1256,23 @@ window.CodeForgeCommunity = (function () {
 
   function openReportModal(type, targetId, title, e) {
     if (e) e.stopPropagation();
-    currentReportTarget = { type, targetId, title };
+    let resolvedTitle = title;
+    if (!resolvedTitle) {
+      if (type === 'DISCUSSION') {
+        const post = posts.find(p => String(p.id) === String(targetId));
+        resolvedTitle = post ? post.title : `#${targetId}`;
+      } else {
+        for (const p of posts) {
+          const rep = (p.replies || []).find(r => String(r.id) === String(targetId));
+          if (rep) {
+            resolvedTitle = `comment by ${rep.authorName || 'User'}`;
+            break;
+          }
+        }
+        if (!resolvedTitle) resolvedTitle = `comment #${targetId}`;
+      }
+    }
+    currentReportTarget = { type, targetId, title: resolvedTitle };
 
     const modal = document.getElementById('report-modal');
     const subtitle = document.getElementById('report-modal-subtitle');
@@ -1177,7 +1285,7 @@ window.CodeForgeCommunity = (function () {
     if (typeInput) typeInput.value = type;
     if (idInput) idInput.value = targetId;
     if (subtitle) {
-      subtitle.textContent = `Reporting ${type === 'DISCUSSION' ? 'discussion' : 'comment'}: "${title || targetId}"`;
+      subtitle.textContent = `Reporting ${type === 'DISCUSSION' ? 'discussion' : 'comment'}: "${resolvedTitle || targetId}"`;
     }
     if (reasonSelect) reasonSelect.value = 'Off-topic';
     if (detailsInput) detailsInput.value = '';
@@ -1240,6 +1348,7 @@ window.CodeForgeCommunity = (function () {
     init,
     loadDiscussions,
     renderDiscussions,
+    populateProblemSelect,
     startCommunityStream,
     stopCommunityStream,
     openCreateModal,

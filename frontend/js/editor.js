@@ -29,6 +29,13 @@ window.CodeForgeEditor = (function () {
     renderTags();
   }
 
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str).replace(/[&<>"']/g, ch => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+    ));
+  }
+
   /**
    * Renders topic tag chips into the DOM and binds individual removal listeners.
    */
@@ -39,8 +46,8 @@ window.CodeForgeEditor = (function () {
     // Generate HTML for each tag badge with an interactive remove button
     container.innerHTML = tags.map(tag => `
       <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
-        ${tag}
-        <button type="button" data-tag="${tag}" class="btn-remove-tag text-emerald-600 hover:text-emerald-900 focus:outline-none">
+        ${escapeHtml(tag)}
+        <button type="button" data-tag="${escapeHtml(tag)}" class="btn-remove-tag text-emerald-600 hover:text-emerald-900 focus:outline-none">
           <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
         </button>
       </span>
@@ -268,6 +275,17 @@ window.CodeForgeEditor = (function () {
     if (previewProblemBtn) {
       previewProblemBtn.addEventListener('click', () => {
         CodeForgeApp.navigate('ide');
+      });
+    }
+
+    // Problem statement fullscreen expand toggle
+    const btnEditorFullscreen = document.getElementById('btn-editor-fullscreen');
+    if (btnEditorFullscreen && textarea && previewArea) {
+      btnEditorFullscreen.addEventListener('click', () => {
+        const isExpanded = textarea.rows >= 24;
+        textarea.rows = isExpanded ? 12 : 26;
+        previewArea.classList.toggle('min-h-[32rem]', !isExpanded);
+        btnEditorFullscreen.setAttribute('aria-pressed', String(!isExpanded));
       });
     }
   }

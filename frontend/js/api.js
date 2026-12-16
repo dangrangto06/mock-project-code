@@ -1,10 +1,28 @@
 // CodeForge Frontend API Client with auto-fallback to local mock data
 
 window.CodeForgeAPI = (function () {
-  const API_BASE = (((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port === '3000') ? 'http://localhost:8080/api' : `${window.location.origin}/api`);
+  function resolveApiBase() {
+    const proto = window.location.protocol;
+    const host = window.location.hostname || 'localhost';
+    const port = window.location.port;
+    if (proto === 'file:' || !window.location.origin || window.location.origin === 'null') {
+      return 'http://localhost:8080/api';
+    }
+    if ((host === 'localhost' || host === '127.0.0.1') && port && port !== '8080') {
+      return `http://${host}:8080/api`;
+    }
+    return `${window.location.origin}/api`;
+  }
+
+  const API_BASE = resolveApiBase();
   const TOKEN_KEY = 'codeforge_token';
   let isBackendOnline = false;
   let healthPromise = null;
+
+  function markBackendOffline() {
+    isBackendOnline = false;
+    healthPromise = null;
+  }
 
   function getAuthHeaders() {
     const headers = { 'Content-Type': 'application/json' };
@@ -26,9 +44,17 @@ window.CodeForgeAPI = (function () {
     return msg;
   }
 
-  function checkBackend() {
+  function checkBackend(force = false) {
+    if (force) {
+      healthPromise = null;
+    }
     if (!healthPromise) {
-      healthPromise = fetch(`${API_BASE}/health`, { method: 'GET', cache: 'no-store', signal: AbortSignal.timeout(8000) })
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
+      const fetchOpts = { method: 'GET', cache: 'no-store' };
+      if (controller) fetchOpts.signal = controller.signal;
+
+      healthPromise = fetch(`${API_BASE}/health`, fetchOpts)
         .then(res => {
           isBackendOnline = res.ok;
           if (isBackendOnline) {
@@ -44,6 +70,9 @@ window.CodeForgeAPI = (function () {
           healthPromise = null;
           console.log("Backend offline, running in standalone client mode.");
           return false;
+        })
+        .finally(() => {
+          if (timeoutId) clearTimeout(timeoutId);
         });
     }
     return healthPromise;
@@ -293,13 +322,35 @@ window.CodeForgeAPI = (function () {
     return null;
   }
 
+  // Get single problem by ID
+  async function getProblemById(problemId) {
+    if (!isBackendOnline) await checkBackend(true);
+    else await checkBackend();
+    if (isBackendOnline) {
+      try {
+        const res = await fetch(`${API_BASE}/problems/${encodeURIComponent(problemId)}`, {
+          headers: getAuthHeaders(),
+          cache: 'no-store'
+        });
+        if (res.ok) {
+          return await res.json();
+        }
+      } catch (e) {
+        markBackendOffline();
+        console.warn("Failed to fetch problem detail from API.", e);
+      }
+    }
+    return null;
+  }
+
   // Get problem submissions history
   async function getProblemSubmissions(problemId) {
     await checkBackend();
     if (isBackendOnline) {
       try {
         const res = await fetch(`${API_BASE}/problems/${problemId}/submissions`, {
-          headers: getAuthHeaders()
+          headers: getAuthHeaders(),
+          cache: 'no-store'
         });
         if (res.ok) {
           const json = await res.json();
@@ -319,7 +370,8 @@ window.CodeForgeAPI = (function () {
     if (isBackendOnline) {
       try {
         const res = await fetch(`${API_BASE}/execute/submissions`, {
-          headers: getAuthHeaders()
+          headers: getAuthHeaders(),
+          cache: 'no-store'
         });
         if (res.ok) {
           return await res.json();
@@ -426,7 +478,7 @@ window.CodeForgeAPI = (function () {
   // ===== Community Discussions API =====
 
   async function getDiscussions(category) {
-    await checkBackend();
+    await checkBackend(!isBackendOnline);
     if (isBackendOnline) {
       try {
         const url = category && category !== 'all'
@@ -437,6 +489,7 @@ window.CodeForgeAPI = (function () {
           return await res.json();
         }
       } catch (e) {
+        markBackendOffline();
         console.warn("Failed to fetch discussions from API, using fallback.", e);
       }
     }
@@ -448,24 +501,26 @@ window.CodeForgeAPI = (function () {
   }
 
   async function createDiscussion(payload) {
-    await checkBackend();
-    if (isBackendOnline && isAuthenticated()) {
-      const res = await fetch(`${API_BASE}/discussions`, {
-        method: 'POST',
-        headers: getAuthHeaders(),
-        body: JSON.stringify(payload)
-      });
+    await checkBackend(!isBackendOnline);
+    if (isAuthenticated()) {
+      if (!isBackendOnline) {
+        throw new Error('Backend server is unreachable. Please start the server and try again.');
+      }
+      let res;
+      try {
+        res = await fetch(`${API_BASE}/discussions`, {
+          method: 'POST',
+          headers: getAuthHeaders(),
+          body: JSON.stringify(payload)
+        });
+      } catch (networkErr) {
+        markBackendOffline();
+        throw new Error('Cannot reach the server. Please try again.');
+      }
       if (res.ok) {
         return await res.json();
       }
-      let errMsg = `Server error (${res.status})`;
-      try {
-        const errBody = await res.json();
-        if (errBody && (errBody.message || errBody.error)) {
-          errMsg = errBody.message || errBody.error;
-        }
-      } catch (_) {}
-      throw new Error(errMsg);
+      throw new Error(await parseErrorMessage(res, `Server error (${res.status})`));
     }
     return null;
   }
@@ -644,7 +699,7 @@ window.CodeForgeAPI = (function () {
     await checkBackend();
     if (isBackendOnline && isAuthenticated()) {
       try {
-        const res = await fetch(`${API_BASE}/admin/users`, { headers: getAuthHeaders() });
+        const res = await fetch(`${API_BASE}/admin/users`, { headers: getAuthHeaders(), cache: 'no-store' });
         if (res.ok) return await res.json();
       } catch (e) {
         console.warn("Failed to fetch admin users:", e);
@@ -694,7 +749,8 @@ window.CodeForgeAPI = (function () {
       try {
         const query = conversationId ? `?conversationId=${encodeURIComponent(conversationId)}` : '';
         const res = await fetch(`${API_BASE}/chatbot/history${query}`, {
-          headers: getAuthHeaders()
+          headers: getAuthHeaders(),
+          cache: 'no-store'
         });
         if (res.ok) return await res.json();
       } catch (e) {
@@ -851,7 +907,7 @@ window.CodeForgeAPI = (function () {
     await checkBackend();
     if (isBackendOnline && isAuthenticated()) {
       try {
-        const res = await fetch(`${API_BASE}/admin/tracking/summary`, { headers: getAuthHeaders() });
+        const res = await fetch(`${API_BASE}/admin/tracking/summary`, { headers: getAuthHeaders(), cache: 'no-store' });
         if (res.ok) return await res.json();
       } catch (e) {
         console.warn("Failed to fetch admin tracking summary:", e);
@@ -877,7 +933,7 @@ window.CodeForgeAPI = (function () {
     if (isBackendOnline && isAuthenticated()) {
       try {
         const query = new URLSearchParams(params).toString();
-        const res = await fetch(`${API_BASE}/admin/tracking/logins?${query}`, { headers: getAuthHeaders() });
+        const res = await fetch(`${API_BASE}/admin/tracking/logins?${query}`, { headers: getAuthHeaders(), cache: 'no-store' });
         if (res.ok) return await res.json();
       } catch (e) {
         console.warn("Failed to fetch admin login logs:", e);
@@ -947,7 +1003,7 @@ window.CodeForgeAPI = (function () {
     if (isBackendOnline && isAuthenticated()) {
       try {
         const query = new URLSearchParams(params).toString();
-        const res = await fetch(`${API_BASE}/admin/tracking/visits?${query}`, { headers: getAuthHeaders() });
+        const res = await fetch(`${API_BASE}/admin/tracking/visits?${query}`, { headers: getAuthHeaders(), cache: 'no-store' });
         if (res.ok) return await res.json();
       } catch (e) {
         console.warn("Failed to fetch admin page visits:", e);
@@ -1021,11 +1077,13 @@ window.CodeForgeAPI = (function () {
   checkBackend();
 
   return {
+    API_BASE,
     checkBackend,
     isAuthenticated,
     isOnline,
     getOverview,
     getProblems,
+    getProblemById,
     runCode,
     compileCode,
     getCompilerLanguages,

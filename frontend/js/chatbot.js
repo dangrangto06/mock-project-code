@@ -226,6 +226,22 @@ window.CodeForgeChatbot = (function () {
     };
   }
 
+  function getChatbotApiBase() {
+    if (window.CodeForgeAPI && CodeForgeAPI.API_BASE) {
+      return CodeForgeAPI.API_BASE;
+    }
+    const proto = window.location.protocol;
+    const host = window.location.hostname || 'localhost';
+    const port = window.location.port;
+    if (proto === 'file:' || !window.location.origin || window.location.origin === 'null') {
+      return 'http://localhost:8080/api';
+    }
+    if ((host === 'localhost' || host === '127.0.0.1') && port && port !== '8080') {
+      return `http://${host}:8080/api`;
+    }
+    return `${window.location.origin}/api`;
+  }
+
   // Synchronized Query to Backend API
   async function queryChatbot(userMessage) {
     const convId = getConversationId();
@@ -248,7 +264,7 @@ window.CodeForgeChatbot = (function () {
       const headers = { 'Content-Type': 'application/json' };
       if (token) headers['Authorization'] = 'Bearer ' + token;
 
-      const res = await fetch('http://localhost:8080/api/chatbot/ask', {
+      const res = await fetch(`${getChatbotApiBase()}/chatbot/ask`, {
         method: 'POST',
         headers,
         body: JSON.stringify(payload)
@@ -276,7 +292,7 @@ window.CodeForgeChatbot = (function () {
         const token = localStorage.getItem('codeforge_token') || sessionStorage.getItem('codeforge_token');
         const headers = {};
         if (token) headers['Authorization'] = 'Bearer ' + token;
-        const res = await fetch(`http://localhost:8080/api/chatbot/history?conversationId=${encodeURIComponent(convId)}`, { headers });
+        const res = await fetch(`${getChatbotApiBase()}/chatbot/history?conversationId=${encodeURIComponent(convId)}`, { headers, cache: 'no-store' });
         if (res.ok) history = await res.json();
       } catch (_) {}
     }
@@ -344,7 +360,7 @@ window.CodeForgeChatbot = (function () {
       promptsHtml = `
         <div class="mt-2.5 flex flex-wrap gap-1.5 pt-1">
           ${suggestedPrompts.map(p => `
-            <button type="button" onclick="CodeForgeChatbot.sendPrompt('${escapeHtml(p)}')" class="px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/70 transition">
+            <button type="button" data-prompt="${escapeHtml(p)}" class="chatbot-prompt-btn px-2.5 py-1 rounded-md text-[11px] font-medium bg-emerald-50/70 hover:bg-emerald-100 text-emerald-800 border border-emerald-200/70 transition">
               ${escapeHtml(p)}
             </button>
           `).join('')}
@@ -362,6 +378,13 @@ window.CodeForgeChatbot = (function () {
         ${promptsHtml}
       </div>
     `;
+
+    msgDiv.querySelectorAll('.chatbot-prompt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const promptText = btn.getAttribute('data-prompt');
+        if (promptText) sendPrompt(promptText);
+      });
+    });
 
     messagesContainer.appendChild(msgDiv);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;

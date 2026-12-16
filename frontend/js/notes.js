@@ -158,7 +158,7 @@ window.CodeForgeNotes = (function () {
 
       // Tag chips
       const tagsHtml = (n.tags || []).map(tag => `
-        <button type="button" onclick="CodeForgeNotes.filterByTag('${escapeHtml(tag)}')" class="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-gray-50 text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 border border-gray-200 transition">
+        <button type="button" data-note-tag="${escapeHtml(tag)}" class="note-card-tag-btn inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-gray-50 text-gray-600 hover:bg-emerald-50 hover:text-emerald-700 border border-gray-200 transition">
           #${escapeHtml(tag)}
         </button>
       `).join('');
@@ -200,6 +200,13 @@ window.CodeForgeNotes = (function () {
         </div>
       `;
     }).join('');
+
+    grid.querySelectorAll('.note-card-tag-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tag = btn.getAttribute('data-note-tag');
+        if (tag) filterByTag(tag);
+      });
+    });
   }
 
   function filterByTag(tag) {
@@ -217,6 +224,7 @@ window.CodeForgeNotes = (function () {
   }
 
   function openCreateModal() {
+    populateProblemSelect();
     editingNoteId = null;
     const modal = document.getElementById('note-modal');
     const modalTitle = document.getElementById('note-modal-title');
@@ -238,6 +246,7 @@ window.CodeForgeNotes = (function () {
   }
 
   function openEditModal(noteId) {
+    populateProblemSelect();
     const note = notes.find(n => String(n.id) === String(noteId));
     if (!note) return;
 
@@ -431,6 +440,7 @@ window.CodeForgeNotes = (function () {
   return {
     init,
     renderNotes,
+    populateProblemSelect,
     openCreateModal,
     openEditModal,
     deleteNote,

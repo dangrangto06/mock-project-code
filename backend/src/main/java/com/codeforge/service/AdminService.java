@@ -182,12 +182,18 @@ public class AdminService {
                 discussion.setModerationStatus("APPROVED");
                 discussion.setRejectionReason(null);
                 discussionRepository.save(discussion);
+                discussionRepository.flush();
 
-                Map<String, Object> payload = Map.of(
-                                "id", discussion.getId(),
-                                "title", discussion.getTitle() != null ? discussion.getTitle() : "",
-                                "status", "APPROVED"
-                );
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("id", discussion.getId());
+                payload.put("title", discussion.getTitle() != null ? discussion.getTitle() : "");
+                payload.put("status", "APPROVED");
+                if (discussion.getAuthor() != null) {
+                        payload.put("authorId", discussion.getAuthor().getId());
+                        if (discussion.getAuthor().getUsername() != null) {
+                                payload.put("authorUsername", discussion.getAuthor().getUsername());
+                        }
+                }
                 moderationEventService.notifyAdminModeration("DISCUSSION_APPROVED", payload);
                 moderationEventService.notifyCommunityUpdate("DISCUSSION_APPROVED", payload);
         }
@@ -200,15 +206,25 @@ public class AdminService {
                 Discussion discussion = discussionRepository.findById(id)
                                 .orElseThrow(() -> ApiException.notFound("Discussion not found: " + id));
 
+                String cleanReason = (reason != null && !reason.isBlank())
+                                ? reason.trim()
+                                : "Violates community guidelines.";
                 discussion.setModerationStatus("REJECTED");
-                discussion.setRejectionReason(reason != null ? reason.trim() : "Violates community guidelines.");
+                discussion.setRejectionReason(cleanReason);
                 discussionRepository.save(discussion);
+                discussionRepository.flush();
 
-                Map<String, Object> payload = Map.of(
-                                "id", discussion.getId(),
-                                "title", discussion.getTitle() != null ? discussion.getTitle() : "",
-                                "status", "REJECTED"
-                );
+                Map<String, Object> payload = new LinkedHashMap<>();
+                payload.put("id", discussion.getId());
+                payload.put("title", discussion.getTitle() != null ? discussion.getTitle() : "");
+                payload.put("status", "REJECTED");
+                payload.put("reason", cleanReason);
+                if (discussion.getAuthor() != null) {
+                        payload.put("authorId", discussion.getAuthor().getId());
+                        if (discussion.getAuthor().getUsername() != null) {
+                                payload.put("authorUsername", discussion.getAuthor().getUsername());
+                        }
+                }
                 moderationEventService.notifyAdminModeration("DISCUSSION_REJECTED", payload);
                 moderationEventService.notifyCommunityUpdate("DISCUSSION_REJECTED", payload);
         }

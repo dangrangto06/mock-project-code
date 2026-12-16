@@ -84,6 +84,12 @@ window.CodeForgeApp = (function () {
           }));
           updateLibraryStats();
           renderProblemTable();
+          if (window.CodeForgeCommunity && CodeForgeCommunity.populateProblemSelect) {
+            CodeForgeCommunity.populateProblemSelect();
+          }
+          if (window.CodeForgeNotes && CodeForgeNotes.populateProblemSelect) {
+            CodeForgeNotes.populateProblemSelect();
+          }
         }
       });
     }
@@ -148,12 +154,28 @@ window.CodeForgeApp = (function () {
             }
           }).catch(() => {});
         }
-      } else if (type === 'DISCUSSION_DELETED' || type === 'DISCUSSION_REJECTED') {
+      } else if (type === 'DISCUSSION_APPROVED') {
         if (isCurrentAuthor(payload)) {
           const title = payload.title || `Discussion #${payload.id || ''}`;
           pushUserNotification({
+            title: `Discussion "${title}" was approved`,
+            sub: 'Your community post is now published and visible to everyone.',
+            badge: 'Approved',
+            color: 'emerald',
+            route: 'community'
+          });
+          showToast(`Your discussion "${title}" was approved!`, 'success');
+          renderNotificationsList();
+        }
+      } else if (type === 'DISCUSSION_DELETED' || type === 'DISCUSSION_REJECTED') {
+        if (isCurrentAuthor(payload)) {
+          const title = payload.title || `Discussion #${payload.id || ''}`;
+          const reasonSub = payload.reason
+            ? `Reason: ${payload.reason}`
+            : 'Your community post was rejected/removed by an administrator.';
+          pushUserNotification({
             title: `Discussion "${title}" was rejected`,
-            sub: 'Your community post was rejected/removed by an administrator.',
+            sub: reasonSub,
             badge: 'Rejected',
             color: 'rose',
             route: 'community'
@@ -197,12 +219,14 @@ window.CodeForgeApp = (function () {
         }
       } else if (type === 'USER_ROLE_UPDATED') {
         try {
-          const raw = localStorage.getItem('codeforge_user');
-          if (raw) {
-            const u = JSON.parse(raw);
+          const storageTarget = localStorage.getItem(USER_KEY)
+            ? localStorage
+            : (sessionStorage.getItem(USER_KEY) ? sessionStorage : null);
+          if (storageTarget) {
+            const u = JSON.parse(storageTarget.getItem(USER_KEY));
             if (u && (String(u.id) === String(payload.userId) || (payload.username && u.username === payload.username))) {
               u.role = payload.role;
-              localStorage.setItem('codeforge_user', JSON.stringify(u));
+              storageTarget.setItem(USER_KEY, JSON.stringify(u));
               updateAuthUI();
               showToast(`Your account role was updated to ${payload.role}.`, 'info');
             }
@@ -599,12 +623,13 @@ window.CodeForgeApp = (function () {
         ? `<span class="w-5 h-5 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold text-[10px]">&check;</span>`
         : `<span class="w-5 h-5 rounded-full bg-rose-50 text-rose-700 flex items-center justify-center font-bold text-[10px]">&times;</span>`;
 
+      const targetProblemId = item.exerciseId || item.id;
       return `
-        <div class="py-2.5 flex items-center justify-between hover:bg-gray-50 px-2 rounded transition cursor-pointer" onclick="CodeForgeApp.openProblem(${item.id})">
+        <div class="py-2.5 flex items-center justify-between hover:bg-gray-50 px-2 rounded transition cursor-pointer" onclick="CodeForgeApp.openProblem(${targetProblemId})">
           <div class="flex items-center gap-3">
             ${icon}
             <span class="font-medium text-gray-900">${escapeHtml(item.title || 'Problem')}</span>
-            <span class="text-gray-400 font-mono text-[11px]">#${item.id}</span>
+            <span class="text-gray-400 font-mono text-[11px]">#${targetProblemId}</span>
           </div>
           <div class="flex items-center gap-4 text-gray-500">
             <span class="font-mono text-emerald-700">${escapeHtml(item.runtime || '—')}</span>
@@ -869,6 +894,30 @@ window.CodeForgeApp = (function () {
       activateSidebarLink(activeTabFilter === 'my' ? 'sb-my-problems' : (activeTabFilter === 'saved' ? 'sb-saved' : 'sb-library'));
       document.body.classList.remove('focus-mode');
       renderProblemTable();
+      if (window.CodeForgeAPI && CodeForgeAPI.getProblems) {
+        CodeForgeAPI.getProblems({ tab: activeTabFilter }).then(apiProblems => {
+          if (Array.isArray(apiProblems) && CodeForgeAPI.isOnline && CodeForgeAPI.isOnline()) {
+            if (activeTabFilter === 'all') {
+              CodeForgeData.problems = apiProblems.map(p => ({
+                ...p,
+                isMine: !!p.isMine,
+                starterCode: p.starterCode || { python: '# Write your solution here\n' }
+              }));
+            } else {
+              apiProblems.forEach(ap => {
+                const idx = CodeForgeData.problems.findIndex(p => p.id === ap.id);
+                if (idx >= 0) {
+                  CodeForgeData.problems[idx] = { ...CodeForgeData.problems[idx], ...ap, isMine: ap.isMine !== undefined ? !!ap.isMine : !!CodeForgeData.problems[idx].isMine };
+                } else {
+                  CodeForgeData.problems.unshift({ ...ap, isMine: !!ap.isMine });
+                }
+              });
+            }
+            updateLibraryStats();
+            renderProblemTable();
+          }
+        }).catch(() => {});
+      }
     } else if (route === 'learning-paths') {
       if (pageLearningPaths) pageLearningPaths.classList.remove('hidden');
       showStandardSidebarLayout();
@@ -896,7 +945,11 @@ window.CodeForgeApp = (function () {
       activateTopNav(navCommunity);
       activateSidebarLink('sb-community');
       document.body.classList.remove('focus-mode');
-      if (window.CodeForgeCommunity) CodeForgeCommunity.renderDiscussions();
+      if (window.CodeForgeCommunity) {
+        CodeForgeCommunity.renderDiscussions();
+        if (CodeForgeCommunity.loadDiscussions) CodeForgeCommunity.loadDiscussions();
+        if (CodeForgeCommunity.startCommunityStream) CodeForgeCommunity.startCommunityStream();
+      }
     } else if (route === 'feedback') {
       if (pageFeedback) pageFeedback.classList.remove('hidden');
       showStandardSidebarLayout();
@@ -1557,7 +1610,7 @@ window.CodeForgeApp = (function () {
         ts: Date.now()
       });
       localStorage.setItem(getUserNotifStorageKey(), JSON.stringify(list.slice(0, 15)));
-      const dot = document.getElementById('notif-unread-dot');
+      const dot = document.getElementById('notification-unread-dot');
       if (dot) dot.classList.remove('hidden');
     } catch (_) {}
   }
@@ -1940,7 +1993,24 @@ window.CodeForgeApp = (function () {
     if (btnBrowseProblems) btnBrowseProblems.addEventListener('click', () => navigate('library'));
 
     const btnContinueSolving = document.getElementById('btn-continue-solving');
-    if (btnContinueSolving) btnContinueSolving.addEventListener('click', () => navigate('ide'));
+    if (btnContinueSolving) {
+      btnContinueSolving.onclick = () => navigate('ide');
+    }
+
+    const btnLibraryFilters = document.getElementById('btn-library-filters');
+    if (btnLibraryFilters) {
+      btnLibraryFilters.addEventListener('click', () => {
+        const hasFilters = !!(searchQuery || filterDifficulty !== 'all' || filterTopic !== 'all' || filterStatus !== 'all' || sortAcceptance !== null);
+        if (hasFilters) {
+          sortAcceptance = null;
+          clearLibraryFilters();
+          showToast('Filters cleared', 'info');
+        } else {
+          const diffSelectEl = document.getElementById('filter-difficulty-select');
+          if (diffSelectEl) diffSelectEl.focus();
+        }
+      });
+    }
 
     // Library "+ Create problem" button
     const btnCreateProblem = document.getElementById('btn-create-problem-lib');

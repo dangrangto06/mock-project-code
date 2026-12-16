@@ -16,8 +16,18 @@ window.CodeForgeGoogle = (function () {
   // Add your frontend origin (e.g. http://localhost:5500) to "Authorized JavaScript origins".
   const GOOGLE_CLIENT_ID = '890450216432-o1d0lpp4e355tld6u8i0dvpredsjekfn.apps.googleusercontent.com';
 
-  // TODO backend: POST { accessToken } -> AuthResponse
-  const ENDPOINT = 'http://localhost:8080/api/auth/google';
+  const ENDPOINT = (() => {
+    const proto = window.location.protocol;
+    const host = window.location.hostname || 'localhost';
+    const port = window.location.port;
+    if (proto === 'file:' || !window.location.origin || window.location.origin === 'null') {
+      return 'http://localhost:8080/api/auth/google';
+    }
+    if ((host === 'localhost' || host === '127.0.0.1') && port && port !== '8080') {
+      return `http://${host}:8080/api/auth/google`;
+    }
+    return `${window.location.origin}/api/auth/google`;
+  })();
 
   // true  = backend/Google not set up yet: signIn() rejects with code 'MOCK' (UI preview only)
   // false = run the real flow. Set to false once GOOGLE_CLIENT_ID and the backend endpoint exist.

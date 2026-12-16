@@ -252,6 +252,9 @@ public class OverviewResponse {
         /** Submission record ID. */
         private Long id;
 
+        /** Associated coding problem ID. */
+        private Long exerciseId;
+
         /** Title of the problem submitted. */
         private String title;
 

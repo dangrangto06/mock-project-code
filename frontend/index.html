@@ -890,7 +890,7 @@
               </select>
 
               <!-- Filters button -->
-              <button
+              <button id="btn-library-filters" type="button" title="Reset filters"
                 class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium rounded-lg border border-[#d1d9d4] bg-white text-gray-700 hover:bg-gray-50 shadow-xs">
                 <svg class="w-3.5 h-3.5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -1875,7 +1875,7 @@
                       class="w-7 h-7 rounded hover:bg-gray-100 flex items-center justify-center font-mono text-xs text-gray-700">&lt;/&gt;</button>
                   </div>
 
-                  <button type="button" title="Fullscreen" class="text-gray-400 hover:text-gray-700">
+                  <button id="btn-editor-fullscreen" type="button" title="Fullscreen" class="text-gray-400 hover:text-gray-700">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4">
@@ -3470,7 +3470,7 @@ Return the answer in any order.
 
   <!-- ================= FORGEBOT AI CHATBOT WIDGET ================= -->
   <!-- Floating Toggle Button -->
-  <div class="fixed bottom-5 right-5 z-50 flex items-center gap-2">
+  <div id="chatbot-fab-wrapper" class="fixed bottom-5 right-5 z-50 flex items-center gap-2">
     <button id="btn-chatbot-toggle" type="button" title="Chat with ForgeBot (English only)"
       class="group relative inline-flex items-center gap-2.5 px-4 py-3 rounded-full bg-gradient-to-r from-emerald-700 to-teal-800 hover:from-emerald-600 hover:to-teal-700 text-white shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200">
       <!-- Robot / AI Icon -->

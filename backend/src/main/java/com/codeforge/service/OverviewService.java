@@ -289,6 +289,7 @@ public class OverviewService {
                     .stream()
                     .map(s -> OverviewResponse.RecentActivityItem.builder()
                             .id(s.getId())
+                            .exerciseId(s.getExercise() != null ? s.getExercise().getId() : null)
                             .title(s.getExercise() != null ? s.getExercise().getTitle() : "Problem #" + s.getId())
                             .status(s.getStatus())
                             .runtime(s.getRuntimeMs() != null ? s.getRuntimeMs() + " ms" : "—")

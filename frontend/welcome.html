@@ -702,7 +702,7 @@ def pair_sum(nums: list[int], target: int) -> list[int]:
 
       <div class="flex items-center gap-6">
         <a href="index.html#library" class="hover:text-emerald-400 transition">Practice Library</a>
-        <a href="#feedback" class="hover:text-emerald-400 transition">Feedback</a>
+        <a href="index.html#feedback" class="hover:text-emerald-400 transition">Feedback</a>
         <a href="login.html" class="hover:text-emerald-400 transition">Login</a>
         <a href="signup.html" class="hover:text-emerald-400 transition">Sign Up</a>
         <a href="https://github.com/dangrangto06/mock-project-code" target="_blank" rel="noopener" class="hover:text-emerald-400 transition flex items-center gap-1">
@@ -764,7 +764,15 @@ class Solution {
     };
 
     // ---- Editable demo: drafts per language, real execution through the backend ----
-    const DEMO_API_BASE = (location.port === '8080') ? '/api' : 'http://localhost:8080/api';
+    const DEMO_API_BASE = (() => {
+      if (location.protocol === 'file:' || !location.origin || location.origin === 'null') {
+        return 'http://localhost:8080/api';
+      }
+      if ((location.hostname === 'localhost' || location.hostname === '127.0.0.1') && location.port && location.port !== '8080') {
+        return `http://${location.hostname}:8080/api`;
+      }
+      return `${location.origin}/api`;
+    })();
     const DEMO_CASES = [
       { id: 1, nums: '[2,7,11,15]', target: '9', expected: '[0,1]' },
       { id: 2, nums: '[3,2,4]',     target: '6', expected: '[1,2]' }

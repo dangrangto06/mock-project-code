@@ -578,9 +578,15 @@ window.CodeForgeIDE = (function () {
 
     if (!problem || !problem.description) {
       try {
-        const res = await fetch(`http://localhost:8080/api/problems/${id}`);
-        if (res.ok) {
-          const fetched = await res.json();
+        let fetched = null;
+        if (window.CodeForgeAPI && typeof CodeForgeAPI.getProblemById === 'function') {
+          fetched = await CodeForgeAPI.getProblemById(id);
+        } else {
+          const base = (window.CodeForgeAPI && CodeForgeAPI.API_BASE) || 'http://localhost:8080/api';
+          const res = await fetch(`${base}/problems/${id}`, { cache: 'no-store' });
+          if (res.ok) fetched = await res.json();
+        }
+        if (fetched) {
           if (problem) {
             Object.assign(problem, fetched);
           } else {
@@ -1189,6 +1195,7 @@ window.CodeForgeIDE = (function () {
             if (Array.isArray(apiProblems) && apiProblems.length > 0) {
               CodeForgeData.problems = apiProblems.map(p => ({
                 ...p,
+                isMine: !!p.isMine,
                 starterCode: p.starterCode || { python: '# Write your solution here\n' }
               }));
               if (window.CodeForgeApp && window.CodeForgeApp.renderProblemTable) {

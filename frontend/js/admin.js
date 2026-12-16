@@ -6,7 +6,22 @@
 (function() {
   'use strict';
 
-  const ADMIN_API_BASE = (((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port === '3000') ? 'http://localhost:8080/api' : `${window.location.origin}/api`);
+  function getAdminApiBase() {
+    if (window.CodeForgeAPI && CodeForgeAPI.API_BASE) {
+      return CodeForgeAPI.API_BASE;
+    }
+    const proto = window.location.protocol;
+    const host = window.location.hostname || 'localhost';
+    const port = window.location.port;
+    if (proto === 'file:' || !window.location.origin || window.location.origin === 'null') {
+      return 'http://localhost:8080/api';
+    }
+    if ((host === 'localhost' || host === '127.0.0.1') && port && port !== '8080') {
+      return `http://${host}:8080/api`;
+    }
+    return `${window.location.origin}/api`;
+  }
+  const ADMIN_API_BASE = getAdminApiBase();
 
   let stats = null;
   let pendingProblems = [];
@@ -602,7 +617,7 @@
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
                     <span>Approve</span>
                   </button>
-                  <button type="button" onclick="CodeForgeAdmin.openRejectModal('problem', ${p.id}, '${escapeHtml(p.title)}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold text-xs transition">
+                  <button type="button" onclick="CodeForgeAdmin.openRejectModal('problem', ${p.id})" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold text-xs transition">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
                     <span>Reject</span>
                   </button>
@@ -771,12 +786,18 @@
   }
 
   function openRejectModal(type, id, title) {
-    currentRejectTarget = { type, id, title };
+    let resolvedTitle = title;
+    if (!resolvedTitle) {
+      const list = type === 'problem' ? pendingProblems : pendingDiscussions;
+      const found = (list || []).find(item => String(item.id) === String(id));
+      resolvedTitle = found ? found.title : `Item #${id}`;
+    }
+    currentRejectTarget = { type, id, title: resolvedTitle };
     const modal = document.getElementById('admin-reject-modal');
     const titleEl = document.getElementById('admin-reject-item-title');
     const reasonInput = document.getElementById('admin-reject-reason-input');
 
-    if (titleEl) titleEl.textContent = title || `Item #${id}`;
+    if (titleEl) titleEl.textContent = resolvedTitle || `Item #${id}`;
     if (reasonInput) reasonInput.value = '';
     if (modal) modal.classList.remove('hidden');
   }
@@ -1084,14 +1105,16 @@
       await CodeForgeAPI.updateUserRole(userId, newRole);
       if (window.CodeForgeApp) CodeForgeApp.showToast(`User role updated to ${newRole}!`, 'success');
 
-      // If updating currently logged in user, update local storage role
+      // If updating currently logged in user, update stored user role in whichever storage holds it
       try {
-        const stored = localStorage.getItem('codeforge_user') || sessionStorage.getItem('codeforge_user');
-        if (stored) {
-          const u = JSON.parse(stored);
-          if (u.id === userId) {
+        const storageTarget = localStorage.getItem('codeforge_user')
+          ? localStorage
+          : (sessionStorage.getItem('codeforge_user') ? sessionStorage : null);
+        if (storageTarget) {
+          const u = JSON.parse(storageTarget.getItem('codeforge_user'));
+          if (u && u.id === userId) {
             u.role = newRole;
-            localStorage.setItem('codeforge_user', JSON.stringify(u));
+            storageTarget.setItem('codeforge_user', JSON.stringify(u));
             if (window.CodeForgeApp && CodeForgeApp.updateAuthUI) CodeForgeApp.updateAuthUI();
           }
         }

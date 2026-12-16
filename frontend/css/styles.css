@@ -310,7 +310,10 @@ body.focus-mode {
 body.focus-mode header,
 body.focus-mode .sidebar-container,
 body.focus-mode #chatbot-fab,
-body.focus-mode #chatbot-panel {
+body.focus-mode #chatbot-fab-wrapper,
+body.focus-mode #btn-chatbot-toggle,
+body.focus-mode #chatbot-panel,
+body.focus-mode #codeforge-chatbot-widget {
   display: none !important;
 }
 

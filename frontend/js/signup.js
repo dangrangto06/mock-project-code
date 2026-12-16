@@ -15,7 +15,18 @@
   // ===== Config =====
 
   /** Base URL for backend REST API endpoints */
-  const API_BASE = 'http://localhost:8080/api';   // backend: server.port=8080
+  const API_BASE = (() => {
+    const proto = window.location.protocol;
+    const host = window.location.hostname || 'localhost';
+    const port = window.location.port;
+    if (proto === 'file:' || !window.location.origin || window.location.origin === 'null') {
+      return 'http://localhost:8080/api';
+    }
+    if ((host === 'localhost' || host === '127.0.0.1') && port && port !== '8080') {
+      return `http://${host}:8080/api`;
+    }
+    return `${window.location.origin}/api`;
+  })();
 
   /** Endpoints utilized by the registration flow */
   const ENDPOINTS = {
